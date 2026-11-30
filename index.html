@@ -13,7 +13,9 @@
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#dc2626">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Turkey Travel Map">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Turkey Map">
 
   <!-- Google Fonts for Polaroid Handwritten Notes -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -50,6 +52,10 @@
 
       <button class="btn btn-sm" id="export-image-btn" title="Download your map as a high-resolution PNG image">
         <span>📸</span> Export Image
+      </button>
+
+      <button class="btn btn-sm" id="mobile-install-btn" title="Download &amp; Install App for Android, iOS &amp; Windows" style="border-color:var(--accent-blue);color:var(--accent-blue);">
+        <span>📲</span> Mobile / Install
       </button>
 
       <div class="segmented-control">
@@ -717,6 +723,129 @@
         <img id="lightbox-img" src="" alt="Enlarged trip photo" />
       </div>
       <div id="lightbox-caption" class="lightbox-caption"></div>
+    </div>
+  </div>
+
+  <!-- Install & Mobile Downloads Modal (Android, iOS & Desktop) -->
+  <div id="mobile-install-modal" class="lightbox-backdrop">
+    <div class="mobile-install-dialog" onclick="event.stopPropagation()">
+      <div class="mobile-install-header">
+        <div style="display:flex;align-items:center;gap:0.6rem;">
+          <span style="font-size:1.4rem;">📲</span>
+          <div>
+            <div style="font-weight:700;font-size:1.05rem;">Install Turkey Travel Map</div>
+            <div style="font-size:0.75rem;color:var(--text-muted);">Runs 100% offline on Android, iOS &amp; Desktop</div>
+          </div>
+        </div>
+        <button class="btn btn-icon" id="close-mobile-install-btn" title="Close">✕</button>
+      </div>
+
+      <!-- Platform Navigation Tabs -->
+      <div class="mobile-platform-tabs">
+        <button class="platform-tab active" data-tab="android" id="tab-btn-android">
+          <span class="tab-icon">🤖</span> Android
+        </button>
+        <button class="platform-tab" data-tab="ios" id="tab-btn-ios">
+          <span class="tab-icon">🍏</span> iOS (iPhone/iPad)
+        </button>
+        <button class="platform-tab" data-tab="desktop" id="tab-btn-desktop">
+          <span class="tab-icon">🪟</span> Windows &amp; PC
+        </button>
+      </div>
+
+      <!-- Tab Content: Android -->
+      <div class="platform-tab-pane active" id="pane-android">
+        <div class="platform-card-grid">
+          <div class="platform-download-card featured">
+            <div class="card-badge">Direct APK</div>
+            <div class="card-icon">🤖</div>
+            <div class="card-title">Download Android APK</div>
+            <div class="card-desc">Standalone package for any Android phone or tablet. Direct offline installation.</div>
+            <div class="card-meta">Version 1.9.1 · 0.64 MB · 100% Offline</div>
+            <a href="TurkeyTravelMap.apk" download="TurkeyTravelMap.apk" class="btn btn-primary btn-block download-btn">
+              <span>⬇️</span> Download TurkeyTravelMap.apk
+            </a>
+            <div class="card-subnote">Tap file after download &gt; Tap "Install" (enable install from unknown sources if prompted).</div>
+          </div>
+
+          <div class="platform-download-card">
+            <div class="card-badge">Instant PWA</div>
+            <div class="card-icon">⚡</div>
+            <div class="card-title">Add to Home Screen</div>
+            <div class="card-desc">Install directly from Chrome or Edge as a progressive web application.</div>
+            <div class="card-meta">Zero storage footprint · Instant launch</div>
+            <button id="pwa-install-trigger-btn" class="btn btn-secondary btn-block">
+              <span>📲</span> Add to Home Screen
+            </button>
+            <div class="card-subnote">Or open Chrome menu (⋮) &gt; Tap <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Content: iOS (iPhone & iPad) -->
+      <div class="platform-tab-pane" id="pane-ios">
+        <div class="ios-install-steps">
+          <div class="ios-step">
+            <div class="step-num">1</div>
+            <div class="step-content">
+              <strong>Open in Safari</strong>
+              <p>Make sure you are viewing this page in <strong>Safari</strong> on your iPhone or iPad.</p>
+            </div>
+          </div>
+          <div class="ios-step">
+            <div class="step-num">2</div>
+            <div class="step-content">
+              <strong>Tap the Share Button</strong>
+              <p>Tap the <strong>Share</strong> icon (<span style="font-size:1.1rem;">⎙ / ⬆️</span>) in Safari's bottom toolbar.</p>
+            </div>
+          </div>
+          <div class="ios-step">
+            <div class="step-num">3</div>
+            <div class="step-content">
+              <strong>Add to Home Screen</strong>
+              <p>Scroll down in the share sheet and tap <strong>"Add to Home Screen"</strong> (<span style="font-size:1rem;">➕</span>), then tap <strong>"Add"</strong> in the top-right corner.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="ios-profile-option">
+          <div style="font-weight:600;font-size:0.85rem;margin-bottom:0.25rem;">✨ Alternative: iOS Web Clip Profile</div>
+          <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.6rem;">Download an Apple Configuration Profile to add Turkey Travel Map to your iOS Home Screen with custom icon.</div>
+          <a href="TurkeyTravelMap.mobileconfig" download="TurkeyTravelMap.mobileconfig" class="btn btn-sm btn-secondary">
+            <span>📥</span> Download TurkeyTravelMap.mobileconfig
+          </a>
+        </div>
+      </div>
+
+      <!-- Tab Content: Desktop -->
+      <div class="platform-tab-pane" id="pane-desktop">
+        <div class="platform-card-grid">
+          <div class="platform-download-card featured">
+            <div class="card-badge">Windows Standalone</div>
+            <div class="card-icon">🪟</div>
+            <div class="card-title">Download for Windows</div>
+            <div class="card-desc">Portable single-file executable for Windows 10 &amp; 11. Zero installation wizard.</div>
+            <div class="card-meta">Version 1.9.1 · 1.85 MB · Standalone .exe</div>
+            <a href="TurkeyTravelMap.exe" download="TurkeyTravelMap.exe" class="btn btn-primary btn-block download-btn">
+              <span>⬇️</span> Download TurkeyTravelMap.exe
+            </a>
+            <div class="card-subnote">Double-click to run. All maps, icons, and fonts are built in.</div>
+          </div>
+
+          <div class="platform-download-card">
+            <div class="card-badge">Desktop PWA</div>
+            <div class="card-icon">💻</div>
+            <div class="card-title">Mac &amp; Linux (PWA)</div>
+            <div class="card-desc">Install into your desktop dock or application launcher via Chrome or Edge.</div>
+            <div class="card-meta">Works on macOS, Linux, ChromeOS &amp; Windows</div>
+            <button id="pwa-install-desktop-btn" class="btn btn-secondary btn-block">
+              <span>💻</span> Install Desktop App
+            </button>
+            <div class="card-subnote">Click the install icon (<span style="font-size:0.9rem;">⊕</span>) in your browser's address bar.</div>
+          </div>
+        </div>
+      </div>
+
     </div>
   </div>
 

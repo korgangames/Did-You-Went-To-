@@ -3342,6 +3342,13 @@
     document.getElementById('load-sample-btn')?.addEventListener('click', loadSampleJourney);
     document.getElementById('reset-all-btn')?.addEventListener('click', resetAllData);
 
+    // Mobile / Install modal button
+    document.getElementById('mobile-install-btn')?.addEventListener('click', () => {
+      openMobileInstallModal();
+    });
+
+    setupMobileInstallHandlers();
+
     // Collapsible map legend
     document.getElementById('legend-toggle-btn')?.addEventListener('click', () => {
       const card = document.getElementById('map-legend-card');
@@ -3357,11 +3364,105 @@
       if (e.key === 'Escape') {
         closePhotoLightbox();
         closeCityDrawer();
+        closeMobileInstallModal();
       }
     });
 
     // Initialize photo fill framing adjuster drag and slider events
     initFillAdjusterEvents();
+  }
+
+  // --- Mobile & PWA Install Handlers ---
+  let deferredInstallPrompt = null;
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+  });
+
+  function detectUserPlatform() {
+    const ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/i.test(ua)) return 'ios';
+    if (/Android/i.test(ua)) return 'android';
+    return 'android';
+  }
+
+  function switchMobileInstallTab(tabName) {
+    const tabs = document.querySelectorAll('.mobile-platform-tabs .platform-tab');
+    tabs.forEach(t => {
+      t.classList.toggle('active', t.getAttribute('data-tab') === tabName);
+    });
+
+    const panes = document.querySelectorAll('.platform-tab-pane');
+    panes.forEach(p => {
+      p.classList.toggle('active', p.id === `pane-${tabName}`);
+    });
+  }
+
+  function openMobileInstallModal(preferredTab) {
+    const modal = document.getElementById('mobile-install-modal');
+    if (!modal) return;
+    const tab = preferredTab || detectUserPlatform();
+    switchMobileInstallTab(tab);
+    modal.classList.add('active', 'open');
+  }
+
+  function closeMobileInstallModal() {
+    const modal = document.getElementById('mobile-install-modal');
+    if (modal) {
+      modal.classList.remove('active', 'open');
+    }
+  }
+
+  function setupMobileInstallHandlers() {
+    // Platform tab switching
+    const tabButtons = document.querySelectorAll('.mobile-platform-tabs .platform-tab');
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-tab');
+        if (tab) switchMobileInstallTab(tab);
+      });
+    });
+
+    // Close button
+    document.getElementById('close-mobile-install-btn')?.addEventListener('click', closeMobileInstallModal);
+
+    // Click outside modal content to close
+    const modal = document.getElementById('mobile-install-modal');
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+          closeMobileInstallModal();
+        }
+      });
+    }
+
+    // PWA install trigger buttons (Android & Desktop)
+    const handlePwaInstall = () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then((choiceResult) => {
+          if (choiceResult && choiceResult.outcome === 'accepted') {
+            showToast('Installing Turkey Travel Map...');
+          }
+          deferredInstallPrompt = null;
+        });
+      } else {
+        showToast('To install, open your browser menu (⋮ / ⎙) and tap "Install" or "Add to Home Screen".');
+      }
+    };
+
+    document.getElementById('pwa-install-trigger-btn')?.addEventListener('click', handlePwaInstall);
+    document.getElementById('pwa-install-desktop-btn')?.addEventListener('click', handlePwaInstall);
+
+    // Register Service Worker for offline PWA capabilities
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(err => {
+          console.warn('ServiceWorker registration error:', err);
+        });
+      });
+    }
   }
 
   // --- Initial Launch ---

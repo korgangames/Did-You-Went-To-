@@ -20,11 +20,12 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Build Standalone Windows Executable
+      - name: Build Standalone Windows Executable & Mobile Config
         run: |
           python build_exe.py
+          python build_mobileconfig.py
 
-      - name: Verify Executable Exists
+      - name: Verify Artifacts Exist
         run: |
           if (Test-Path "TurkeyTravelMap.exe") {
             $size = (Get-Item "TurkeyTravelMap.exe").Length / 1MB
@@ -33,11 +34,18 @@ jobs:
             Write-Error "TurkeyTravelMap.exe was not created!"
             exit 1
           }
+          if (Test-Path "TurkeyTravelMap.apk") {
+            $apkSize = (Get-Item "TurkeyTravelMap.apk").Length / 1KB
+            Write-Host "TurkeyTravelMap.apk verified ($([math]::Round($apkSize, 2)) KB)"
+          }
 
-      - name: Upload Executable to GitHub Release Assets
+      - name: Upload Artifacts to GitHub Release Assets
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: TurkeyTravelMap.exe
+          files: |
+            TurkeyTravelMap.exe
+            TurkeyTravelMap.apk
+            TurkeyTravelMap.mobileconfig
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

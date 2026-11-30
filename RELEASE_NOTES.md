@@ -16,6 +16,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.9.2] - 2026-11-22
+
+### Added
+- **Dedicated Standalone Android APK (`TurkeyTravelMap.apk`)**:
+  - Full-featured standalone Android app package of just **0.64 MB** (668 KB).
+  - Built with modern Android build tools (`android-34`), `d8`, and `zipalign`, signed with v1, v2, and v3 APK signatures.
+  - Features offline local WebView, hardware acceleration, native back-button navigation, and GPS geolocation permissions for "Find My Province".
+  - One-click build script (`build_apk.py`) utilizing OpenJDK and Android SDK CLI.
+- **iOS Web Clip Profile & Apple PWA Standalone Experience**:
+  - Downloadable Apple Mobile Configuration Profile (`TurkeyTravelMap.mobileconfig`) with embedded base64 high-resolution Apple Touch Icon (`apple-touch-icon.png`).
+  - Added iOS PWA meta tags (`apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style: black-translucent`, `apple-mobile-web-app-title`).
+  - Illustrated 3-step guide for Safari "Add to Home Screen" (`Share > Add to Home Screen > Add`).
+- **Interactive In-App Mobile / Install Modal (`#mobile-install-modal`)**:
+  - Added `📲 Mobile / Install` button to the top navigation header.
+  - Multi-tab modal with automatic device user-agent sniffing (`🤖 Android`, `🍏 iOS (iPhone/iPad)`, `🪟 Windows & PC`).
+  - One-click download buttons for `TurkeyTravelMap.apk`, `TurkeyTravelMap.mobileconfig`, and `TurkeyTravelMap.exe`.
+  - Native PWA "Add to Home Screen" trigger (`beforeinstallprompt`) for Android and Desktop browsers.
+- **Offline PWA Service Worker (`sw.js`)**:
+  - High-performance cache-first and stale-while-revalidate caching for all application assets, vector maps, manifest, and icons.
+  - Ensures the web app functions 100% offline even without native APK installation.
+
+---
+
 ## [v1.9.1] - 2026-11-22
 
 ### Added

@@ -10,12 +10,18 @@
 
 <p align="center">
   <a href="https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe">
-    <img src="https://img.shields.io/badge/Download%20for%20Windows-TurkeyTravelMap.exe_(v1.9.1)-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Executable" />
+    <img src="https://img.shields.io/badge/Download%20for%20Windows-TurkeyTravelMap.exe_(1.87MB)-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Executable" />
+  </a>
+  <a href="https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk">
+    <img src="https://img.shields.io/badge/Download%20for%20Android-TurkeyTravelMap.apk_(0.64MB)-3ddc84?style=for-the-badge&logo=android&logoColor=black" alt="Download Android APK" />
+  </a>
+  <a href="https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.mobileconfig">
+    <img src="https://img.shields.io/badge/Install%20for%20iOS-Safari%20PWA%20%2F%20Profile-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Install on iOS" />
   </a>
   <a href="https://github.com/korgangames/Did-You-Went-To-/releases/latest">
     <img src="https://img.shields.io/badge/GitHub-Releases-10b981?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases" />
   </a>
-  <img src="https://img.shields.io/badge/Version-v1.9.1-f59e0b?style=for-the-badge" alt="Version 1.9.1" />
+  <img src="https://img.shields.io/badge/Version-v1.9.2-f59e0b?style=for-the-badge" alt="Version 1.9.2" />
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License" />
 </p>
 
@@ -23,14 +29,36 @@
 
 ## 📥 Quick Download & Installation
 
-Turkey Travel Map is designed to be **completely accessible, private, and effortless to run**. Choose the method that fits your operating system:
+Turkey Travel Map is designed to be **completely accessible, private, and effortless to run on mobile and desktop**. Choose the option that fits your device:
 
-| Platform / Method | Download / Command | Size & Details |
+| Platform / Method | Download / Link | Size & Details |
 | :--- | :--- | :--- |
-| **🪟 Windows (Recommended)** | [**⬇️ Download TurkeyTravelMap.exe**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe) | **1.85 MB** · Single-file standalone executable · Zero installation required |
+| **🤖 Android (APK)** | [**⬇️ Download TurkeyTravelMap.apk**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk) | **0.64 MB** · Standalone Android package · 100% Offline with GPS support & hardware acceleration |
+| **🍏 iOS (iPhone & iPad)** | [**📥 Profile (.mobileconfig)**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.mobileconfig) or Safari **"Add to Home Screen"** | Full-screen Apple Web Clip / PWA · Custom high-res home screen icon |
+| **🪟 Windows (Standalone)** | [**⬇️ Download TurkeyTravelMap.exe**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe) | **1.87 MB** · Single-file standalone executable · Zero installation wizard |
 | **🌐 Web Browser (Any OS)** | Clone / Download repo & double-click [`index.html`](./index.html) | Runs **100% offline** in Chrome, Edge, Firefox, Safari (macOS / Linux / Windows) |
-| **📱 Mobile / PWA** | Open in mobile browser & tap **"Add to Home Screen"** | Full standalone Progressive Web App with offline caching & touch gestures |
+| **📱 Progressive Web App (PWA)** | Open in mobile browser & tap **"Add to Home Screen"** | Full offline caching via Service Worker (`sw.js`) & touch gestures |
 | **💻 Local Server (Dev)** | `python -m http.server 8080` or `npx serve .` | Navigate to `http://localhost:8080/index.html` |
+
+### 🤖 Running on Android (`TurkeyTravelMap.apk`):
+1. **Download** [`TurkeyTravelMap.apk`](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk) directly on your Android phone or tablet.
+2. Tap the downloaded file in your notification panel or Downloads folder.
+3. Tap **Install** (if prompted, allow installation from your browser or file manager).
+4. **Highlights**:
+   - **Ultra-lightweight**: Only **0.64 MB** total size.
+   - **100% Offline**: All maps, fonts, and data assets are bundled inside the APK.
+   - **GPS Enabled**: Tap "📍 My Location" to automatically locate and highlight the province you are currently in.
+   - **Native Hardware Acceleration & Back Button**: Smooth vector pinch-zoom, panning, and native Android back-key handling.
+
+### 🍏 Running on iOS (iPhone & iPad):
+- **Method A — Safari Home Screen (Recommended)**:
+  1. Open Turkey Travel Map in **Safari** on your iPhone or iPad.
+  2. Tap the **Share** button (<span style="font-size:1.1rem;">⎙ / ⬆️</span>) in Safari's bottom toolbar.
+  3. Scroll down and tap **"Add to Home Screen"** (<span style="font-size:1rem;">➕</span>), then tap **Add**.
+  4. Launches as a full-screen standalone iOS app with a custom high-resolution app icon.
+- **Method B — Apple Configuration Profile**:
+  1. Download [`TurkeyTravelMap.mobileconfig`](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.mobileconfig).
+  2. Open iOS **Settings** > **Profile Downloaded** > Tap **Install**.
 
 ### 🚀 Running the Windows Executable (`TurkeyTravelMap.exe`):
 1. **Download** [`TurkeyTravelMap.exe`](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe) from the link above or from the [Latest Release](https://github.com/korgangames/Did-You-Went-To-/releases).
@@ -42,7 +70,22 @@ Turkey Travel Map is designed to be **completely accessible, private, and effort
 
 ---
 
-## 🎉 What's New in v1.9.1 (Latest Release)
+## 🎉 What's New in v1.9.2 (Latest Release)
+
+### 📲 1. Android Standalone APK & iOS Mobile Install Options
+- **Dedicated Android APK (`TurkeyTravelMap.apk`)**:
+  - Full-featured standalone Android app package of just **0.64 MB** (668 KB).
+  - Built with Android SDK 34, AndroidX, and Java 8 bytecode compatibility, signed with v1/v2/v3 signatures.
+  - Features offline WebView, hardware acceleration, Android back-button navigation, and GPS location permissions for "Find My Province".
+- **iOS Web Clip Profile & Apple PWA**:
+  - Apple Mobile Configuration Profile (`TurkeyTravelMap.mobileconfig`) with embedded base64 high-resolution Apple Touch Icon.
+  - Configured with `apple-mobile-web-app-capable`, `apple-mobile-web-app-status-bar-style`, and standalone display for a true app-like experience on iPhone and iPad.
+- **Interactive In-App Mobile / Install Modal (`#mobile-install-modal`)**:
+  - Pinned `📲 Mobile / Install` button in the top navigation bar.
+  - Platform detection auto-selects the appropriate platform tab (`🤖 Android`, `🍏 iOS`, or `🪟 Windows & PC`).
+  - One-click direct downloads for `.apk`, `.mobileconfig`, and `.exe`, plus one-click "Add to Home Screen" trigger.
+- **Offline PWA Service Worker (`sw.js`)**:
+  - Cache-first strategy for instant subsequent loads, offline travel logging, and background asset pre-caching.
 
 ### 🗺️ 1. Multi-Method Photo Coexistence per City & Clean Fill In
 - **Clean Province Boundary Fill**: Removed the redundant empty circular frame / badge from the "Fill In" option. When a photo is set to fill the city, the province boundary itself cleanly textures the entire polygon with zero obstructive circular badges floating in the center.
