@@ -47,6 +47,8 @@
     showPhotos: true, // Switch to show/hide photos on the map
     selectedPhotoStyle: 'circle', // 'circle' | 'polaroid' | 'fill'
     selectedDatePrecision: 'day', // 'day' | 'month' | 'year' | 'undated'
+    livedStartPrecision: 'day', // 'day' | 'month' | 'year' | 'undated'
+    livedEndPrecision: 'day', // 'day' | 'month' | 'year' | 'undated'
     draggedVisitId: null,
     roasterIndices: {}, // { [plate]: currentPhotoIndex }
     roasterInterval: null,
@@ -1359,6 +1361,135 @@
     if (boxUndated) boxUndated.style.display = prec === 'undated' ? 'block' : 'none';
   }
 
+  // Helper: Infer date precision from a stored date string (YYYY-MM-DD, YYYY-MM, YYYY, or empty)
+  function inferDatePrecision(dStr) {
+    if (!dStr) return 'undated';
+    const parts = String(dStr).split('-');
+    if (parts.length === 3) return 'day';
+    if (parts.length === 2) return 'month';
+    if (parts.length === 1 && parts[0].length === 4) return 'year';
+    return 'day';
+  }
+
+  // Helper: Switch precision for Lived-in start ('start') or end ('end') date
+  function selectLivedDatePrecision(target, prec = 'day') {
+    if (target === 'start') {
+      state.livedStartPrecision = prec;
+    } else {
+      state.livedEndPrecision = prec;
+    }
+
+    document.querySelectorAll(`.lived-precision-btn[data-target="${target}"]`).forEach(btn => {
+      if (btn.getAttribute('data-precision') === prec) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+
+    const hintEl = document.getElementById(`lived-${target}-precision-hint`);
+    if (hintEl) {
+      if (prec === 'month') hintEl.textContent = 'Month & Year';
+      else if (prec === 'year') hintEl.textContent = 'Year Only';
+      else if (prec === 'undated') hintEl.textContent = 'Undated';
+      else hintEl.textContent = 'Exact Day';
+    }
+
+    const boxDay = document.getElementById(`lived-${target}-box-day`);
+    const boxMonth = document.getElementById(`lived-${target}-box-month`);
+    const boxYear = document.getElementById(`lived-${target}-box-year`);
+    const boxUndated = document.getElementById(`lived-${target}-box-undated`);
+
+    if (boxDay) boxDay.style.display = prec === 'day' ? 'flex' : 'none';
+    if (boxMonth) boxMonth.style.display = prec === 'month' ? 'flex' : 'none';
+    if (boxYear) boxYear.style.display = prec === 'year' ? 'flex' : 'none';
+    if (boxUndated) boxUndated.style.display = prec === 'undated' ? 'block' : 'none';
+  }
+
+  // Helper: Toggle UI state for "I currently still live here"
+  function setLivedStillHereUI(isStillLiving) {
+    const stillHereCheck = document.getElementById('lived-still-here-check');
+    const movedOutWrapper = document.getElementById('lived-moved-out-wrapper');
+    const movedOutInput = document.getElementById('lived-moved-out');
+
+    if (stillHereCheck) stillHereCheck.checked = !!isStillLiving;
+    if (movedOutWrapper) {
+      movedOutWrapper.style.opacity = isStillLiving ? '0.4' : '1';
+      movedOutWrapper.style.pointerEvents = isStillLiving ? 'none' : 'auto';
+    }
+    if (movedOutInput) {
+      movedOutInput.disabled = !!isStillLiving;
+      if (isStillLiving) movedOutInput.value = '';
+    }
+  }
+
+  // Helper: Read Lived-in date value from the active precision input
+  function readLivedDateInput(target) {
+    const prefix = target === 'start' ? 'lived-moved-in' : 'lived-moved-out';
+    const label = target === 'start' ? 'move-in' : 'leave';
+    const prec = (target === 'start' ? state.livedStartPrecision : state.livedEndPrecision) || 'day';
+
+    if (prec === 'day') {
+      const val = document.getElementById(prefix)?.value || '';
+      if (!val) return { value: null, precision: 'undated', error: null };
+      return { value: val, precision: 'day', error: null };
+    }
+
+    if (prec === 'month') {
+      const m = document.getElementById(`${prefix}-month`)?.value || '01';
+      const y = document.getElementById(`${prefix}-month-year`)?.value?.trim() || '';
+      const yNum = Number(y);
+      if (!y || isNaN(yNum) || y.length !== 4 || yNum < 1900 || yNum > 2099) {
+        return { value: null, precision: 'month', error: `Please enter a valid 4-digit ${label} year (e.g. 2020), or choose "Undated"` };
+      }
+      return { value: `${y}-${m}`, precision: 'month', error: null };
+    }
+
+    if (prec === 'year') {
+      const y = document.getElementById(`${prefix}-year`)?.value?.trim() || '';
+      const yNum = Number(y);
+      if (!y || isNaN(yNum) || y.length !== 4 || yNum < 1900 || yNum > 2099) {
+        return { value: null, precision: 'year', error: `Please enter a valid 4-digit ${label} year (e.g. 2020), or choose "Undated"` };
+      }
+      return { value: `${y}`, precision: 'year', error: null };
+    }
+
+    return { value: null, precision: 'undated', error: null };
+  }
+
+  // Helper: Populate Lived-in date inputs when editing an existing entry
+  function populateLivedDateInput(target, dateStr, savedPrec) {
+    const prefix = target === 'start' ? 'lived-moved-in' : 'lived-moved-out';
+    const prec = savedPrec || inferDatePrecision(dateStr);
+
+    // Clear all inputs first
+    const dayEl = document.getElementById(prefix);
+    const monthEl = document.getElementById(`${prefix}-month`);
+    const monthYearEl = document.getElementById(`${prefix}-month-year`);
+    const yearEl = document.getElementById(`${prefix}-year`);
+
+    if (dayEl) dayEl.value = '';
+    if (monthEl) monthEl.value = '01';
+    if (monthYearEl) monthYearEl.value = '';
+    if (yearEl) yearEl.value = '';
+
+    selectLivedDatePrecision(target, prec);
+
+    if (!dateStr || prec === 'undated') return;
+
+    if (prec === 'day') {
+      if (dayEl) dayEl.value = dateStr;
+    } else if (prec === 'month') {
+      const parts = String(dateStr).split('-');
+      if (parts.length >= 2) {
+        if (monthYearEl) monthYearEl.value = parts[0];
+        if (monthEl) monthEl.value = parts[1];
+      }
+    } else if (prec === 'year') {
+      if (yearEl) yearEl.value = String(dateStr).split('-')[0];
+    }
+  }
+
   function resetDrawerForm(plate) {
     state.editingVisitId = null;
     state.currentPhotoData = null;
@@ -1387,18 +1518,29 @@
     if (notesInput) notesInput.value = '';
 
     setResidencyMode('range');
+    selectLivedDatePrecision('start', 'day');
+    selectLivedDatePrecision('end', 'day');
+
     const movedInInput = document.getElementById('lived-moved-in');
+    const movedInMonth = document.getElementById('lived-moved-in-month');
+    const movedInMonthYear = document.getElementById('lived-moved-in-month-year');
+    const movedInYear = document.getElementById('lived-moved-in-year');
     const movedOutInput = document.getElementById('lived-moved-out');
-    const stillHereCheck = document.getElementById('lived-still-here-check');
+    const movedOutMonth = document.getElementById('lived-moved-out-month');
+    const movedOutMonthYear = document.getElementById('lived-moved-out-month-year');
+    const movedOutYear = document.getElementById('lived-moved-out-year');
     const durationNum = document.getElementById('lived-duration-num');
     const durationUnit = document.getElementById('lived-duration-unit');
 
     if (movedInInput) movedInInput.value = '';
-    if (movedOutInput) {
-      movedOutInput.value = '';
-      movedOutInput.disabled = false;
-    }
-    if (stillHereCheck) stillHereCheck.checked = false;
+    if (movedInMonth) movedInMonth.value = curMonthStr;
+    if (movedInMonthYear) movedInMonthYear.value = '';
+    if (movedInYear) movedInYear.value = '';
+    if (movedOutInput) movedOutInput.value = '';
+    if (movedOutMonth) movedOutMonth.value = curMonthStr;
+    if (movedOutMonthYear) movedOutMonthYear.value = '';
+    if (movedOutYear) movedOutYear.value = '';
+    setLivedStillHereUI(false);
     if (durationNum) durationNum.value = '';
     if (durationUnit) durationUnit.value = 'years';
 
@@ -1591,13 +1733,19 @@
         if (v.livedType === 'duration' || v.durationYears) {
           dateStr = `Lived for ${escapeHtml(v.durationYears)}`;
         } else if (v.isStillLiving) {
-          dateStr = `Moved in ${formatDate(v.startDate || v.date)} (Current Home 🏠)`;
+          dateStr = (v.startDate || v.date)
+            ? `Moved in ${formatDate(v.startDate || v.date)} (Current Home 🏠)`
+            : 'Current Home 🏠';
         } else if (v.startDate && v.endDate) {
           dateStr = `${formatDate(v.startDate)} → ${formatDate(v.endDate)}`;
-        } else if (v.startDate || v.date) {
-          dateStr = `From ${formatDate(v.startDate || v.date)}`;
+        } else if (v.startDate) {
+          dateStr = `From ${formatDate(v.startDate)}`;
+        } else if (v.endDate) {
+          dateStr = `Until ${formatDate(v.endDate)}`;
+        } else if (v.date) {
+          dateStr = `From ${formatDate(v.date)}`;
         } else {
-          dateStr = '<em>Period unspecified</em>';
+          dateStr = '<em>Undated residency</em>';
         }
       } else {
         if (v.category === 'visited') catTag = '<span class="category-tag visited">🎨 Visited</span>';
@@ -1642,6 +1790,8 @@
     let livedType = null;
     let startDate = null;
     let endDate = null;
+    let startDatePrecision = null;
+    let endDatePrecision = null;
     let isStillLiving = false;
     let durationYears = null;
     let datePrecision = 'day';
@@ -1652,12 +1802,42 @@
 
     if (category === 'lived') {
       if (state.livedMode === 'range') {
-        startDate = document.getElementById('lived-moved-in')?.value || null;
+        const startRes = readLivedDateInput('start');
+        if (startRes.error) {
+          showToast(startRes.error);
+          return;
+        }
+        startDate = startRes.value;
+        startDatePrecision = startRes.precision;
+
         isStillLiving = document.getElementById('lived-still-here-check')?.checked || false;
-        endDate = isStillLiving ? null : (document.getElementById('lived-moved-out')?.value || null);
+        if (!isStillLiving) {
+          const endRes = readLivedDateInput('end');
+          if (endRes.error) {
+            showToast(endRes.error);
+            return;
+          }
+          endDate = endRes.value;
+          endDatePrecision = endRes.precision;
+        } else {
+          endDate = null;
+          endDatePrecision = null;
+        }
+
+        // Prevent accidental inverted range when both dates are present
+        if (startDate && endDate) {
+          const sYear = parseInt(startDate.split('-')[0], 10);
+          const eYear = parseInt(endDate.split('-')[0], 10);
+          if (!isNaN(sYear) && !isNaN(eYear) && eYear < sYear) {
+            showToast('Leave year cannot be earlier than move-in year');
+            return;
+          }
+        }
+
         livedType = 'range';
-        dateValue = startDate;
-        isDated = !!startDate;
+        dateValue = startDate || endDate || null;
+        isDated = !!(startDate || endDate);
+        datePrecision = startDate ? startDatePrecision : (endDate ? endDatePrecision : 'undated');
       } else {
         const num = document.getElementById('lived-duration-num')?.value?.trim() || '';
         const unit = document.getElementById('lived-duration-unit')?.value || 'years';
@@ -1665,6 +1845,7 @@
         livedType = 'duration';
         isDated = false;
         dateValue = null;
+        datePrecision = 'undated';
       }
     } else {
       const prec = state.selectedDatePrecision || 'day';
@@ -1727,6 +1908,8 @@
         state.visits[idx].livedType = livedType;
         state.visits[idx].startDate = startDate;
         state.visits[idx].endDate = endDate;
+        state.visits[idx].startDatePrecision = startDatePrecision;
+        state.visits[idx].endDatePrecision = endDatePrecision;
         state.visits[idx].isStillLiving = isStillLiving;
         state.visits[idx].durationYears = durationYears;
         state.visits[idx].notes = notesValue;
@@ -1760,6 +1943,8 @@
         livedType: livedType,
         startDate: startDate,
         endDate: endDate,
+        startDatePrecision: startDatePrecision,
+        endDatePrecision: endDatePrecision,
         isStillLiving: isStillLiving,
         durationYears: durationYears,
         notes: notesValue,
@@ -1816,14 +2001,12 @@
         }
       } else {
         setResidencyMode('range');
-        const movedInInput = document.getElementById('lived-moved-in');
-        const movedOutInput = document.getElementById('lived-moved-out');
-        const stillHereCheck = document.getElementById('lived-still-here-check');
-        if (movedInInput) movedInInput.value = visit.startDate || visit.date || '';
-        if (stillHereCheck) stillHereCheck.checked = !!visit.isStillLiving;
-        if (movedOutInput) {
-          movedOutInput.value = visit.endDate || '';
-          movedOutInput.disabled = !!visit.isStillLiving;
+        populateLivedDateInput('start', visit.startDate || (visit.endDate ? '' : (visit.date || '')), visit.startDatePrecision);
+        setLivedStillHereUI(!!visit.isStillLiving);
+        if (!visit.isStillLiving) {
+          populateLivedDateInput('end', visit.endDate || '', visit.endDatePrecision);
+        } else {
+          populateLivedDateInput('end', '', 'day');
         }
       }
     } else {
@@ -2076,14 +2259,29 @@
       catTag = '<span class="category-tag lived">🏠 Lived</span>';
       if (v.livedType === 'duration' || v.durationYears) {
         dateLine = `<span>⏳ Lived here for ${escapeHtml(v.durationYears)}</span>`;
+        if (v.isPlacedUndated) {
+          dateLine += ` <span style="font-size:0.7rem; color:var(--text-secondary);">(Placed in ~${getVisitYear(v)})</span>`;
+        }
       } else if (v.isStillLiving) {
-        dateLine = `<span>📅 Moved in: ${formatDate(v.startDate || v.date)} • <em>Currently Living Here 🏠</em></span>`;
+        if (v.startDate || v.date) {
+          dateLine = `<span>📅 Moved in: ${formatDate(v.startDate || v.date)} • <em>Currently Living Here 🏠</em></span>`;
+        } else if (v.isPlacedUndated) {
+          dateLine = `<span>🏠 <em>Currently Living Here</em></span> <span style="font-size:0.7rem; color:var(--text-secondary);">(Placed in ~${getVisitYear(v)})</span>`;
+        } else {
+          dateLine = `<span>🏠 <em>Currently Living Here</em></span> <span style="font-size:0.7rem; color:var(--text-muted);">(Drag to timeline above)</span>`;
+        }
       } else if (v.startDate && v.endDate) {
         dateLine = `<span>📅 ${formatDate(v.startDate)} → ${formatDate(v.endDate)}</span>`;
-      } else if (v.startDate || v.date) {
-        dateLine = `<span>📅 Moved in: ${formatDate(v.startDate || v.date)}</span>`;
+      } else if (v.startDate) {
+        dateLine = `<span>📅 Moved in: ${formatDate(v.startDate)}</span>`;
+      } else if (v.endDate) {
+        dateLine = `<span>📅 Lived until: ${formatDate(v.endDate)}</span>`;
+      } else if (v.date) {
+        dateLine = `<span>📅 Moved in: ${formatDate(v.date)}</span>`;
+      } else if (v.isPlacedUndated) {
+        dateLine = `<span class="undated-tag-pill">📌 Undated Residency</span> <span style="font-size:0.72rem; color:var(--text-secondary);">(Placed in ~${getVisitYear(v)})</span>`;
       } else {
-        dateLine = '<span>⏳ Undated Residency</span>';
+        dateLine = `<span class="undated-tag-pill">📌 Undated Residency</span> <span style="font-size:0.7rem; color:var(--text-muted);">(Drag to timeline above)</span>`;
       }
     } else {
       if (v.category === 'visited') catTag = '<span class="category-tag visited">🎨 Visited</span>';
@@ -3212,16 +3410,26 @@
 
     // "Still live here" checkbox toggle
     document.getElementById('lived-still-here-check')?.addEventListener('change', (e) => {
-      const movedOutWrapper = document.getElementById('lived-moved-out-wrapper');
-      const movedOutInput = document.getElementById('lived-moved-out');
-      if (movedOutWrapper) {
-        movedOutWrapper.style.opacity = e.target.checked ? '0.4' : '1';
-        movedOutWrapper.style.pointerEvents = e.target.checked ? 'none' : 'auto';
-      }
-      if (movedOutInput) {
-        movedOutInput.disabled = e.target.checked;
-        if (e.target.checked) movedOutInput.value = '';
-      }
+      setLivedStillHereUI(e.target.checked);
+    });
+
+    // Lived-in date precision selector buttons (start & end)
+    document.querySelectorAll('.lived-precision-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-target');
+        const prec = btn.getAttribute('data-precision');
+        if (target && prec) selectLivedDatePrecision(target, prec);
+      });
+    });
+
+    // "This Year" quick helpers for Lived-in year-only inputs
+    document.getElementById('btn-lived-start-current-year')?.addEventListener('click', () => {
+      const el = document.getElementById('lived-moved-in-year');
+      if (el) el.value = new Date().getFullYear();
+    });
+    document.getElementById('btn-lived-end-current-year')?.addEventListener('click', () => {
+      const el = document.getElementById('lived-moved-out-year');
+      if (el) el.value = new Date().getFullYear();
     });
 
     // Date precision selector buttons in drawer

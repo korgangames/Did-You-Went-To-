@@ -1152,6 +1152,60 @@ body {
   box-shadow: var(--shadow-sm);
 }
 
+/* Lived-in Compact Date Precision Cards */
+.lived-date-field-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  padding: 0.55rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  transition: opacity 0.15s ease;
+}
+
+.lived-date-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lived-precision-selector {
+  margin-bottom: 0;
+  padding: 3px;
+  gap: 0.25rem;
+  background: var(--bg-tertiary);
+}
+
+.lived-precision-btn {
+  padding: 0.32rem 0.2rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  text-align: center;
+}
+
+.lived-precision-btn:hover {
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
+.lived-precision-btn.active {
+  background: var(--accent-blue);
+  color: #ffffff;
+  box-shadow: var(--shadow-sm);
+}
+
 .date-precision-box {
   display: flex;
   flex-direction: column;

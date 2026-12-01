@@ -36,8 +36,8 @@ using System.Drawing;
 [assembly: AssemblyTitle("Turkey Travel Map")]
 [assembly: AssemblyDescription("Interactive Turkey & Northern Cyprus Travel Map & Journey Log")]
 [assembly: AssemblyProduct("Turkey Travel Map")]
-[assembly: AssemblyVersion("1.9.2.0")]
-[assembly: AssemblyFileVersion("1.9.2.0")]
+[assembly: AssemblyVersion("1.9.3.0")]
+[assembly: AssemblyFileVersion("1.9.3.0")]
 
 namespace TurkeyTravelMap
 {
@@ -59,7 +59,7 @@ namespace TurkeyTravelMap
             {
                 if (!isNewInstance)
                 {
-                    MessageBox.Show("Turkey Travel Map is already running in your background / system tray.", "Turkey Travel Map", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    LaunchBrowser("http://127.0.0.1:47832/");
                     return;
                 }
 
@@ -247,15 +247,6 @@ namespace TurkeyTravelMap
                         UseShellExecute = false
                     };
                     _browserProcess = Process.Start(psi);
-                    if (_browserProcess != null)
-                    {
-                        _browserProcess.EnableRaisingEvents = true;
-                        _browserProcess.Exited += (s, e) =>
-                        {
-                            // Automatically exit app when the window is closed
-                            Application.Exit();
-                        };
-                    }
                 }
                 else
                 {

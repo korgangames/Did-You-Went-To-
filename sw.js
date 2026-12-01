@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turkey-travel-map-v1.9.2';
+const CACHE_NAME = 'turkey-travel-map-v1.9.3';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -64,25 +64,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Core app assets: Cache first, fallback to network
+  // Core app assets: Network first (so updates appear immediately), fallback to cache when offline
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        // Fetch in background to update cache
-        fetch(event.request).then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, networkResponse));
-          }
-        }).catch(() => {/* offline */});
-        return cachedResponse;
+    fetch(event.request).then((networkResponse) => {
+      if (networkResponse && networkResponse.status === 200) {
+        const resClone = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone));
       }
-      return fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const resClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, resClone));
-        }
-        return networkResponse;
-      });
-    })
+      return networkResponse;
+    }).catch(() => caches.match(event.request))
   );
 });

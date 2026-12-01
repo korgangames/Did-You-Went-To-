@@ -16,6 +16,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.9.3] - 2026-12-01
+
+### Added
+- **Flexible Date Precision for "Lived in" Time Windows**:
+  - Both **"When did you move in?"** and **"When did you leave?"** now support the same 4 date precision options as the "Visited" section: **Exact Day** (`YYYY-MM-DD`), **Month & Year** (`YYYY-MM`), **Year Only** (`YYYY`), and **Undated** (`❓`).
+  - Supports mixed precision (e.g., `September 2017 → 2021`), leave-date-only (`Lived until: 2020`), undated current home (`Current Home 🏠`), and fully undated residencies that can be dragged into the chronological timeline.
+  - Full backward compatibility when editing existing residency records and JSON backups.
+
+### Fixed
+- **Persistent Local Storage in `TurkeyTravelMap.exe`**: Switched the standalone Windows launcher from a random loopback port to a fixed preferred port (`47832`, with automatic fallback) so saved travel data persists across restarts.
+- **Immediate PWA Updates**: Switched `sw.js` core assets to network-first with cache fallback so updates appear on first refresh while preserving full offline support.
+
+---
+
 ## [v1.9.2] - 2026-11-22
 
 ### Added

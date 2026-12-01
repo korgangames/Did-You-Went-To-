@@ -105,8 +105,8 @@ def main():
     manifest_path.write_text("""<?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.korgangames.turkeytravelmap"
-    android:versionCode="192"
-    android:versionName="1.9.2">
+    android:versionCode="193"
+    android:versionName="1.9.3">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />

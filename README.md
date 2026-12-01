@@ -21,7 +21,7 @@
   <a href="https://github.com/korgangames/Did-You-Went-To-/releases/latest">
     <img src="https://img.shields.io/badge/GitHub-Releases-10b981?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases" />
   </a>
-  <img src="https://img.shields.io/badge/Version-v1.9.2-f59e0b?style=for-the-badge" alt="Version 1.9.2" />
+  <img src="https://img.shields.io/badge/Version-v1.9.3-f59e0b?style=for-the-badge" alt="Version 1.9.3" />
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License" />
 </p>
 

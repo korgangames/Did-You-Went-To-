@@ -39,7 +39,7 @@
       <div class="brand-titles">
         <h1>
           Turkey Travel Map
-          <span class="badge-country">v1.9.2 · 81 Provinces + 6 KKTC (87 Cities)</span>
+          <span class="badge-country">v1.9.3 · 81 Provinces + 6 KKTC (87 Cities)</span>
         </h1>
         <p>Interactive journey map, visit categorizer, GPS locator &amp; chronological timeline</p>
       </div>
@@ -442,20 +442,118 @@
             </div>
 
             <!-- Sub-option 1: Moved in & Moved out Date Range -->
-            <div id="lived-range-box" style="display:flex;flex-direction:column;gap:0.5rem;">
-              <div>
-                <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:0.2rem;">When did you move in?</label>
-                <input type="date" id="lived-moved-in" class="input-field" />
+            <div id="lived-range-box" style="display:flex;flex-direction:column;gap:0.65rem;">
+              <!-- Move-In Date with Precision Selector -->
+              <div class="lived-date-field-card">
+                <div class="lived-date-field-header">
+                  <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);">When did you move in?</label>
+                  <span id="lived-start-precision-hint" style="font-size:0.68rem;color:var(--text-muted);">Exact Day</span>
+                </div>
+                <div class="date-precision-selector lived-precision-selector" id="lived-start-precision-selector">
+                  <button type="button" class="lived-precision-btn active" data-target="start" data-precision="day" id="lived-start-prec-day" title="Specify exact Day, Month, and Year">
+                    <span>📅</span> Day
+                  </button>
+                  <button type="button" class="lived-precision-btn" data-target="start" data-precision="month" id="lived-start-prec-month" title="Specify Month and Year only">
+                    <span>🗓️</span> Month
+                  </button>
+                  <button type="button" class="lived-precision-btn" data-target="start" data-precision="year" id="lived-start-prec-year" title="Specify Year only">
+                    <span>📆</span> Year
+                  </button>
+                  <button type="button" class="lived-precision-btn" data-target="start" data-precision="undated" id="lived-start-prec-undated" title="Date not recalled">
+                    <span>❓</span> Undated
+                  </button>
+                </div>
+
+                <div id="lived-start-box-day" class="date-precision-box">
+                  <input type="date" id="lived-moved-in" class="input-field" />
+                </div>
+                <div id="lived-start-box-month" class="date-precision-box" style="display:none;">
+                  <div style="display:flex;gap:0.5rem;align-items:center;">
+                    <select id="lived-moved-in-month" class="input-field" style="flex:1.2;">
+                      <option value="01">January</option>
+                      <option value="02">February</option>
+                      <option value="03">March</option>
+                      <option value="04">April</option>
+                      <option value="05">May</option>
+                      <option value="06">June</option>
+                      <option value="07">July</option>
+                      <option value="08">August</option>
+                      <option value="09">September</option>
+                      <option value="10">October</option>
+                      <option value="11">November</option>
+                      <option value="12">December</option>
+                    </select>
+                    <input type="number" id="lived-moved-in-month-year" class="input-field" min="1950" max="2099" placeholder="Year (e.g. 2018)" style="flex:1;" />
+                  </div>
+                </div>
+                <div id="lived-start-box-year" class="date-precision-box" style="display:none;">
+                  <div style="display:flex;gap:0.5rem;align-items:center;">
+                    <input type="number" id="lived-moved-in-year" class="input-field" min="1950" max="2099" placeholder="Year (e.g. 2018)" style="flex:1;font-weight:600;" />
+                    <button type="button" class="btn btn-sm" id="btn-lived-start-current-year" title="Set to current year">This Year</button>
+                  </div>
+                </div>
+                <div id="lived-start-box-undated" class="date-precision-box" style="display:none;">
+                  <span class="precision-hint">📌 Move-in date unspecified. If both dates are undated, you can drag this card into the timeline later.</span>
+                </div>
               </div>
               
-              <label class="checkbox-label" style="margin:0.2rem 0;">
+              <label class="checkbox-label" style="margin:0.1rem 0;">
                 <input type="checkbox" id="lived-still-here-check">
                 <span>I currently still live here 🏠</span>
               </label>
 
-              <div id="lived-moved-out-wrapper">
-                <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);display:block;margin-bottom:0.2rem;">When did you leave?</label>
-                <input type="date" id="lived-moved-out" class="input-field" />
+              <!-- Move-Out Date with Precision Selector -->
+              <div id="lived-moved-out-wrapper" class="lived-date-field-card">
+                <div class="lived-date-field-header">
+                  <label style="font-size:0.75rem;font-weight:600;color:var(--text-secondary);">When did you leave?</label>
+                  <span id="lived-end-precision-hint" style="font-size:0.68rem;color:var(--text-muted);">Exact Day</span>
+                </div>
+                <div class="date-precision-selector lived-precision-selector" id="lived-end-precision-selector">
+                  <button type="button" class="lived-precision-btn active" data-target="end" data-precision="day" id="lived-end-prec-day" title="Specify exact Day, Month, and Year">
+                    <span>📅</span> Day
+                  </button>
+                  <button type="button" class="lived-precision-btn" data-target="end" data-precision="month" id="lived-end-prec-month" title="Specify Month and Year only">
+                    <span>🗓️</span> Month
+                  </button>
+                  <button type="button" class="lived-precision-btn" data-target="end" data-precision="year" id="lived-end-prec-year" title="Specify Year only">
+                    <span>📆</span> Year
+                  </button>
+                  <button type="button" class="lived-precision-btn" data-target="end" data-precision="undated" id="lived-end-prec-undated" title="Date not recalled">
+                    <span>❓</span> Undated
+                  </button>
+                </div>
+
+                <div id="lived-end-box-day" class="date-precision-box">
+                  <input type="date" id="lived-moved-out" class="input-field" />
+                </div>
+                <div id="lived-end-box-month" class="date-precision-box" style="display:none;">
+                  <div style="display:flex;gap:0.5rem;align-items:center;">
+                    <select id="lived-moved-out-month" class="input-field" style="flex:1.2;">
+                      <option value="01">January</option>
+                      <option value="02">February</option>
+                      <option value="03">March</option>
+                      <option value="04">April</option>
+                      <option value="05">May</option>
+                      <option value="06">June</option>
+                      <option value="07">July</option>
+                      <option value="08">August</option>
+                      <option value="09">September</option>
+                      <option value="10">October</option>
+                      <option value="11">November</option>
+                      <option value="12">December</option>
+                    </select>
+                    <input type="number" id="lived-moved-out-month-year" class="input-field" min="1950" max="2099" placeholder="Year (e.g. 2022)" style="flex:1;" />
+                  </div>
+                </div>
+                <div id="lived-end-box-year" class="date-precision-box" style="display:none;">
+                  <div style="display:flex;gap:0.5rem;align-items:center;">
+                    <input type="number" id="lived-moved-out-year" class="input-field" min="1950" max="2099" placeholder="Year (e.g. 2022)" style="flex:1;font-weight:600;" />
+                    <button type="button" class="btn btn-sm" id="btn-lived-end-current-year" title="Set to current year">This Year</button>
+                  </div>
+                </div>
+                <div id="lived-end-box-undated" class="date-precision-box" style="display:none;">
+                  <span class="precision-hint">📌 Leave date unspecified.</span>
+                </div>
               </div>
             </div>
 
@@ -761,7 +859,7 @@
             <div class="card-icon">🤖</div>
             <div class="card-title">Download Android APK</div>
             <div class="card-desc">Standalone package for any Android phone or tablet. Direct offline installation.</div>
-            <div class="card-meta">Version 1.9.2 · 0.64 MB · 100% Offline</div>
+            <div class="card-meta">Version 1.9.3 · 0.64 MB · 100% Offline</div>
             <a href="TurkeyTravelMap.apk" download="TurkeyTravelMap.apk" class="btn btn-primary btn-block download-btn">
               <span>⬇️</span> Download TurkeyTravelMap.apk
             </a>
@@ -825,7 +923,7 @@
             <div class="card-icon">🪟</div>
             <div class="card-title">Download for Windows</div>
             <div class="card-desc">Portable single-file executable for Windows 10 &amp; 11. Zero installation wizard.</div>
-            <div class="card-meta">Version 1.9.2 · 1.87 MB · Standalone .exe</div>
+            <div class="card-meta">Version 1.9.3 · 1.87 MB · Standalone .exe</div>
             <a href="TurkeyTravelMap.exe" download="TurkeyTravelMap.exe" class="btn btn-primary btn-block download-btn">
               <span>⬇️</span> Download TurkeyTravelMap.exe
             </a>
