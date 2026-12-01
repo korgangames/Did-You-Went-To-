@@ -59,7 +59,7 @@ namespace TurkeyTravelMap
             {
                 if (!isNewInstance)
                 {
-                    LaunchBrowser("http://127.0.0.1:47832/");
+                    LaunchBrowser("http://127.0.0.1:47832/?v=1.9.3");
                     return;
                 }
 
@@ -68,13 +68,14 @@ namespace TurkeyTravelMap
 
                 // 1. Prefer a fixed loopback port so localStorage persists across restarts
                 _port = GetPreferredOrFreePort(47832);
-                string appUrl = string.Format("http://127.0.0.1:{0}/", _port);
+                string serverPrefix = string.Format("http://127.0.0.1:{0}/", _port);
+                string appUrl = string.Format("http://127.0.0.1:{0}/?v=1.9.3", _port);
 
                 // 2. Start embedded HTTP server
                 try
                 {
                     _listener = new HttpListener();
-                    _listener.Prefixes.Add(appUrl);
+                    _listener.Prefixes.Add(serverPrefix);
                     _listener.Start();
 
                     _serverThread = new Thread(ServerWorker)
@@ -154,6 +155,24 @@ namespace TurkeyTravelMap
                 if (string.IsNullOrEmpty(filename) || filename == "/")
                 {
                     filename = "index.html";
+                }
+
+                // Serve a self-cleaning Service Worker on localhost so stale PWA caches never hide .exe updates
+                if (filename.Equals("sw.js", StringComparison.OrdinalIgnoreCase))
+                {
+                    string cleanupSw = "self.addEventListener('install', () => self.skipWaiting());" +
+                                       "self.addEventListener('activate', e => {" +
+                                       "  e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.registration.unregister()));" +
+                                       "});";
+                    byte[] swBytes = System.Text.Encoding.UTF8.GetBytes(cleanupSw);
+                    context.Response.ContentType = "application/javascript; charset=utf-8";
+                    context.Response.StatusCode = 200;
+                    context.Response.ContentLength64 = swBytes.Length;
+                    context.Response.AddHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+                    context.Response.OutputStream.Write(swBytes, 0, swBytes.Length);
+                    context.Response.OutputStream.Flush();
+                    context.Response.Close();
+                    return;
                 }
 
                 Assembly assembly = Assembly.GetExecutingAssembly();

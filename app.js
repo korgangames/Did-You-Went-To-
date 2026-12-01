@@ -3663,12 +3663,22 @@
     document.getElementById('pwa-install-trigger-btn')?.addEventListener('click', handlePwaInstall);
     document.getElementById('pwa-install-desktop-btn')?.addEventListener('click', handlePwaInstall);
 
-    // Register Service Worker for offline PWA capabilities
+    // Register Service Worker only on non-local web hosts; on localhost / 127.0.0.1 (.exe) unregister any stale SW
     if ('serviceWorker' in navigator) {
+      const isLocalLoopback = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(window.location.hostname);
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(err => {
-          console.warn('ServiceWorker registration error:', err);
-        });
+        if (isLocalLoopback) {
+          navigator.serviceWorker.getRegistrations().then(regs => {
+            regs.forEach(reg => reg.unregister());
+          }).catch(() => {});
+          if ('caches' in window) {
+            caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {});
+          }
+        } else if (window.location.protocol === 'https:') {
+          navigator.serviceWorker.register('./sw.js').catch(err => {
+            console.warn('ServiceWorker registration error:', err);
+          });
+        }
       });
     }
   }
