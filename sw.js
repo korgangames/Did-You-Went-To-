@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turkey-travel-map-v1.9.1';
+const CACHE_NAME = 'turkey-travel-map-v1.9.2';
 const STATIC_ASSETS = [
   './',
   './index.html',

@@ -12,6 +12,7 @@ ASSETS = [
     'app.js',
     'turkey-data.js',
     'manifest.json',
+    'sw.js',
     'icon.svg',
     'favicon.svg',
     'favicon.ico',
@@ -31,6 +32,12 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 using System.Drawing;
+
+[assembly: AssemblyTitle("Turkey Travel Map")]
+[assembly: AssemblyDescription("Interactive Turkey & Northern Cyprus Travel Map & Journey Log")]
+[assembly: AssemblyProduct("Turkey Travel Map")]
+[assembly: AssemblyVersion("1.9.2.0")]
+[assembly: AssemblyFileVersion("1.9.2.0")]
 
 namespace TurkeyTravelMap
 {
@@ -59,8 +66,8 @@ namespace TurkeyTravelMap
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
 
-                // 1. Pick a random available loopback port
-                _port = GetFreePort();
+                // 1. Prefer a fixed loopback port so localStorage persists across restarts
+                _port = GetPreferredOrFreePort(47832);
                 string appUrl = string.Format("http://127.0.0.1:{0}/", _port);
 
                 // 2. Start embedded HTTP server
@@ -99,13 +106,23 @@ namespace TurkeyTravelMap
             }
         }
 
-        private static int GetFreePort()
+        private static int GetPreferredOrFreePort(int preferredPort)
         {
-            TcpListener l = new TcpListener(IPAddress.Loopback, 0);
-            l.Start();
-            int port = ((IPEndPoint)l.LocalEndpoint).Port;
-            l.Stop();
-            return port;
+            try
+            {
+                TcpListener preferred = new TcpListener(IPAddress.Loopback, preferredPort);
+                preferred.Start();
+                preferred.Stop();
+                return preferredPort;
+            }
+            catch
+            {
+                TcpListener l = new TcpListener(IPAddress.Loopback, 0);
+                l.Start();
+                int port = ((IPEndPoint)l.LocalEndpoint).Port;
+                l.Stop();
+                return port;
+            }
         }
 
         private static void ServerWorker()
@@ -142,10 +159,19 @@ namespace TurkeyTravelMap
                 Assembly assembly = Assembly.GetExecutingAssembly();
                 Stream stream = assembly.GetManifestResourceStream(filename);
 
-                // Fallback to disk file if present (for live dev)
-                if (stream == null && File.Exists(filename))
+                // Fallback to disk file next to executable (for mobile packages like .apk / .mobileconfig)
+                if (stream == null)
                 {
-                    stream = File.OpenRead(filename);
+                    string safeName = Path.GetFileName(filename);
+                    string exeDirFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, safeName);
+                    if (File.Exists(exeDirFile))
+                    {
+                        stream = File.OpenRead(exeDirFile);
+                    }
+                    else if (File.Exists(filename))
+                    {
+                        stream = File.OpenRead(filename);
+                    }
                 }
 
                 if (stream == null)
@@ -198,6 +224,8 @@ namespace TurkeyTravelMap
                 case ".jpg":
                 case ".jpeg": return "image/jpeg";
                 case ".ico": return "image/x-icon";
+                case ".apk": return "application/vnd.android.package-archive";
+                case ".mobileconfig": return "application/x-apple-aspen-config";
                 default: return "application/octet-stream";
             }
         }
