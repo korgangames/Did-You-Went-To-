@@ -2821,9 +2821,21 @@
       ctx.drawImage(img, 0, 0, 1600, 900);
 
       const pngUrl = canvas.toDataURL('image/png');
+      const filename = `turkey-travel-map-${new Date().toISOString().split('T')[0]}.png`;
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+        const res = window.AndroidBridge.saveBase64File(filename, pngUrl, 'image/png');
+        URL.revokeObjectURL(blobURL);
+        if (res && res.startsWith('OK:')) {
+          showToast(`Map image saved to ${res.slice(3)} 📸`);
+        } else {
+          showToast(`Could not save map image${res ? ': ' + res.replace(/^ERR:/, '') : ''}`);
+        }
+        return;
+      }
+
       const downloadLink = document.createElement('a');
       downloadLink.href = pngUrl;
-      downloadLink.download = `turkey-travel-map-${new Date().toISOString().split('T')[0]}.png`;
+      downloadLink.download = filename;
       document.body.appendChild(downloadLink);
       downloadLink.click();
       document.body.removeChild(downloadLink);
@@ -2842,11 +2854,23 @@
       citySettings: state.citySettings
     };
     const jsonStr = JSON.stringify(data, null, 2);
+    const filename = `turkey-travel-log-${new Date().toISOString().split('T')[0]}.json`;
+
+    if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
+      const res = window.AndroidBridge.saveTextFile(filename, jsonStr, 'application/json');
+      if (res && res.startsWith('OK:')) {
+        showToast(`Backup saved to ${res.slice(3)} 💾`);
+      } else {
+        showToast(`Could not save backup${res ? ': ' + res.replace(/^ERR:/, '') : ''}`);
+      }
+      return;
+    }
+
     const blob = new Blob([jsonStr], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `turkey-travel-log-${new Date().toISOString().split('T')[0]}.json`;
+    link.download = filename;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -3623,6 +3647,12 @@
   }
 
   function setupMobileInstallHandlers() {
+    // When running inside the native Android APK, hide the redundant Mobile / Install header button
+    if (window.AndroidBridge && typeof window.AndroidBridge.isAndroidApp === 'function' && window.AndroidBridge.isAndroidApp()) {
+      const mobileBtn = document.getElementById('mobile-install-btn');
+      if (mobileBtn) mobileBtn.style.display = 'none';
+    }
+
     // Platform tab switching
     const tabButtons = document.querySelectorAll('.mobile-platform-tabs .platform-tab');
     tabButtons.forEach(btn => {

@@ -36,8 +36,8 @@ using System.Drawing;
 [assembly: AssemblyTitle("Turkey Travel Map")]
 [assembly: AssemblyDescription("Interactive Turkey & Northern Cyprus Travel Map & Journey Log")]
 [assembly: AssemblyProduct("Turkey Travel Map")]
-[assembly: AssemblyVersion("1.9.3.0")]
-[assembly: AssemblyFileVersion("1.9.3.0")]
+[assembly: AssemblyVersion("1.9.4.0")]
+[assembly: AssemblyFileVersion("1.9.4.0")]
 
 namespace TurkeyTravelMap
 {
@@ -59,7 +59,7 @@ namespace TurkeyTravelMap
             {
                 if (!isNewInstance)
                 {
-                    LaunchBrowser("http://127.0.0.1:47832/?v=1.9.3");
+                    LaunchBrowser("http://127.0.0.1:47832/?v=1.9.4");
                     return;
                 }
 
@@ -69,7 +69,7 @@ namespace TurkeyTravelMap
                 // 1. Prefer a fixed loopback port so localStorage persists across restarts
                 _port = GetPreferredOrFreePort(47832);
                 string serverPrefix = string.Format("http://127.0.0.1:{0}/", _port);
-                string appUrl = string.Format("http://127.0.0.1:{0}/?v=1.9.3", _port);
+                string appUrl = string.Format("http://127.0.0.1:{0}/?v=1.9.4", _port);
 
                 // 2. Start embedded HTTP server
                 try

@@ -16,6 +16,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.9.4] - 2026-12-09
+
+### Added
+- **Native Android File & Photo Picker (`onShowFileChooser`)**:
+  - Wired `WebChromeClient.onShowFileChooser` and `onActivityResult` in `TurkeyTravelMap.apk` so **`📂 Restore`** (`.json` backups) and **City Photo uploads** launch Android's native file/gallery chooser seamlessly.
+- **Native Android Downloads Save Bridge (`AndroidBridge`)**:
+  - Added `@JavascriptInterface` (`saveTextFile`, `saveBase64File`, `isAndroidApp`) in `MainActivity.java` and connected `exportDataAsJson()` and `exportMapAsImage()` in `app.js`.
+  - **`💾 Backup`** (JSON) and **`📸 Export Image`** (PNG) now save directly into Android's public **Downloads** folder via `MediaStore.Downloads` (Android 10+) or `DIRECTORY_DOWNLOADS` (Android 7–9) with native toast notifications.
+- **Persistent Android Release Keystore**:
+  - `build_apk.py` now persists the signing keystore at `~/.korgangames/turkeytravelmap-release.keystore` (outside git) so future APK updates install cleanly in-place without wiping local saved travel data.
+- **Touch & Mobile Screen Optimizations**:
+  - Prevented sticky 500% Polaroid hover-zoom states on touchscreens (`@media (hover: none), (pointer: coarse)`) so tapping opens the Photo Lightbox cleanly.
+  - Added responsive `< 768px` phone header, toolbar, search, and modal layout adjustments.
+  - Automatically hides the redundant `Mobile / Install` header button when running inside the installed Android APK.
+
+### Fixed
+- **Android WebView Local Asset URLs**: `build_apk.py` now strips `?v=...` cache-busting query strings when packaging `assets/index.html` into the APK so `file:///android_asset/style.css` and `file:///android_asset/app.js` load reliably across all Android System WebView versions.
+
+---
+
 ## [v1.9.3] - 2026-12-01
 
 ### Added

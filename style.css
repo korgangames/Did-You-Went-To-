@@ -2390,3 +2390,81 @@ body {
   padding: 0.85rem 1rem;
   text-align: center;
 }
+
+/* Touch & Mobile Screen Optimizations (Android APK & Mobile Browsers) */
+@media (hover: none), (pointer: coarse) {
+  /* Prevent sticky 500% hover zoom on touchscreens; tapping opens the Photo Lightbox cleanly */
+  .map-polaroid-pin:hover .map-polaroid-pin-inner {
+    transform: none !important;
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+  }
+
+  .map-polaroid-pin:hover .polaroid-stack-count-badge {
+    opacity: 1;
+  }
+
+  .map-photo-satellite:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    padding: 0.65rem 0.85rem;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .brand-titles h1 {
+    font-size: 1rem;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .brand-titles p {
+    display: none;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-content: flex-start;
+  }
+
+  .map-toolbar {
+    padding: 0.55rem 0.75rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .map-controls-group {
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .search-box-wrapper {
+    width: 100%;
+    max-width: none;
+  }
+
+  .mobile-install-dialog {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .platform-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .mobile-platform-tabs {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .platform-tab {
+    padding: 0.65rem 0.7rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+}
