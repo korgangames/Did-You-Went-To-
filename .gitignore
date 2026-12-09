@@ -19,4 +19,6 @@ pnpm-lock.yaml
 *.log
 *.tmp
 *.idsig
+__pycache__/
+*.pyc
 .cache/

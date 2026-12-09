@@ -2536,13 +2536,16 @@ body {
   }
 
   .mobile-platform-tabs {
+    padding: 0 0.25rem;
+    gap: 0.1rem;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
 
   .platform-tab {
-    padding: 0.6rem 0.45rem;
-    font-size: 0.72rem;
+    padding: 0.55rem 0.28rem;
+    font-size: 0.65rem;
+    gap: 0.2rem;
     white-space: nowrap;
   }
 }
