@@ -16,6 +16,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.9.5] - 2026-12-09
+
+### Fixed (Android APK Compatibility & Security)
+- **Fixed Android 14+ Installation Block (`<uses-sdk minSdkVersion="24" targetSdkVersion="34" />`)**:
+  - Added explicit `<uses-sdk>` and `<supports-screens android:anyDensity="true" />` to `AndroidManifest.xml`, resolving the critical bug where `targetSdkVersion` defaulted to API 1 and caused Android 14/15/16 to block installation even after user approval.
+  - Eliminated implicit legacy permissions (`READ_PHONE_STATE`, `READ_EXTERNAL_STORAGE`) and removed `WRITE_EXTERNAL_STORAGE` by using permissionless `MediaStore.Downloads` (Android 10+) and Storage Access Framework `ACTION_CREATE_DOCUMENT` fallback (Android 7–9).
+  - Replaced `file:///android_asset/` and permissive `setAllowUniversalAccessFromFileURLs(true)` / `setAllowFileAccessFromFileURLs(true)` WebView settings with a secure virtual HTTPS origin (`https://app.turkeymap.local/`) served locally via `WebViewClient.shouldInterceptRequest`.
+  - Generated crisp launcher icons across all 5 mipmap densities (`mdpi` through `xxxhdpi`) and marked location hardware features optional (`android:required="false"`).
+
+### Added (Zero-Reinstall OTA In-App Auto-Updater)
+- **Built-In In-App OTA Auto-Updater (Android APK & Windows EXE)**:
+  - Added `version.json` manifest generator ([`generate_version.py`](./generate_version.py)) with per-file SHA-256 verification.
+  - Both Android (`TurkeyTravelMap.apk`) and Windows (`TurkeyTravelMap.exe`) check GitHub automatically on startup (or manually via the **`🔄 Update`** header button), download only modified web assets cleanly in the background, verify SHA-256 checksums, atomically swap local bundles, and display a one-tap **`🔄 Apply Now`** banner—updating the app cleanly in-place without uninstalling, reinstalling, losing saved visits, or triggering OS security prompts again.
+- **GitHub Pages PWA Workflow (`.github/workflows/pages.yml`)**:
+  - Ready for one-click static deployment so mobile users can also install via Chrome/Safari "Add to Home Screen" with zero APK sideloading prompts.
+
+---
+
 ## [v1.9.4] - 2026-12-09
 
 ### Added

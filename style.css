@@ -2176,8 +2176,9 @@ body {
 .mobile-install-dialog {
   background: var(--bg-secondary);
   border-radius: var(--radius-lg);
-  max-width: 620px;
+  max-width: 640px;
   width: 100%;
+  max-height: 92vh;
   overflow: hidden;
   box-shadow: var(--shadow-xl);
   display: flex;
@@ -2198,7 +2199,8 @@ body {
 }
 
 .mobile-install-header {
-  padding: 1rem 1.25rem;
+  flex: 0 0 auto;
+  padding: 0.9rem 1.25rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -2207,7 +2209,9 @@ body {
 }
 
 .mobile-platform-tabs {
+  flex: 0 0 auto;
   display: flex;
+  align-items: stretch;
   background: var(--bg-tertiary);
   border-bottom: 1px solid var(--border-color);
   padding: 0 0.5rem;
@@ -2215,7 +2219,7 @@ body {
 }
 
 .platform-tab {
-  padding: 0.75rem 1rem;
+  padding: 0.7rem 1rem;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
@@ -2227,6 +2231,7 @@ body {
   align-items: center;
   gap: 0.4rem;
   transition: all 0.15s ease;
+  flex-shrink: 0;
 }
 
 .platform-tab:hover {
@@ -2240,11 +2245,15 @@ body {
 
 .platform-tab-pane {
   display: none;
-  padding: 1.25rem;
+  padding: 1.15rem 1.25rem;
 }
 
 .platform-tab-pane.active {
   display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .platform-card-grid {
@@ -2391,6 +2400,76 @@ body {
   text-align: center;
 }
 
+/* In-App Auto-Update Banner & Help Cards */
+#app-update-btn {
+  position: relative;
+}
+
+.update-ready-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.3);
+  display: inline-block;
+}
+
+.app-update-banner {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.14), rgba(37, 99, 235, 0.12));
+  border-bottom: 1px solid rgba(16, 185, 129, 0.35);
+  padding: 0.55rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.update-banner-content {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+  color: var(--text-primary);
+  flex: 1;
+  min-width: 220px;
+}
+
+.update-banner-badge {
+  background: #10b981;
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.18rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.android-install-help {
+  margin-top: 0.9rem;
+  background: rgba(245, 158, 11, 0.08);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 0.9rem;
+}
+
+.modal-update-footer {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem 1.25rem;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+}
+
 /* Touch & Mobile Screen Optimizations (Android APK & Mobile Browsers) */
 @media (hover: none), (pointer: coarse) {
   /* Prevent sticky 500% hover zoom on touchscreens; tapping opens the Photo Lightbox cleanly */
@@ -2449,8 +2528,7 @@ body {
   }
 
   .mobile-install-dialog {
-    max-height: 90vh;
-    overflow-y: auto;
+    max-height: 92vh;
   }
 
   .platform-card-grid {
@@ -2463,8 +2541,8 @@ body {
   }
 
   .platform-tab {
-    padding: 0.65rem 0.7rem;
-    font-size: 0.76rem;
+    padding: 0.6rem 0.45rem;
+    font-size: 0.72rem;
     white-space: nowrap;
   }
 }

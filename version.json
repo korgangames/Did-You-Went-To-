@@ -1,0 +1,62 @@
+{
+  "version": "1.9.5",
+  "apkVersionCode": 195,
+  "exeVersion": "1.9.5.0",
+  "releasedAt": "2026-12-09",
+  "notes": "Fixed Android 14+ APK installation (Target SDK 34, removed legacy permissions & file:// flags) and added automatic OTA in-app updates without reinstalling.",
+  "baseUrl": "https://raw.githubusercontent.com/korgangames/Did-You-Went-To-/main/",
+  "files": {
+    "index.html": {
+      "sha256": "64d940222920b29ed86a8a7ce7a6b62a01516059b0c1a22b09111cd2b9ca1503",
+      "size": 51946
+    },
+    "style.css": {
+      "sha256": "7d74694f65c100545cd7407ffc1f6b2eb1f1808b57108ae7148427ed4e44f503",
+      "size": 50831
+    },
+    "app.js": {
+      "sha256": "b83c8a2b08190055bcfc31d4c13c79c7cd08ffcbc170d9323607fb40e70b9693",
+      "size": 161013
+    },
+    "turkey-data.js": {
+      "sha256": "e3bcdf9cd622cfe6bbbb34e82464fd899812b351ac840b4b5a1ae8417f6851a0",
+      "size": 1491177
+    },
+    "manifest.json": {
+      "sha256": "c2cafd06bde4d3f8cc309674ea31d3cd2b1c00996a73872ef68e8420b806493b",
+      "size": 900
+    },
+    "icon.svg": {
+      "sha256": "ffc76e3906b7f902775292b2f07f5bdf06629d9a72d1f79c67ea673e7e6d3b1b",
+      "size": 7374
+    },
+    "favicon.svg": {
+      "sha256": "5a9600a89a59ae3bf4ec8ee6f62052386e7ad5d9abbcfe446b44191dd720f919",
+      "size": 1856
+    },
+    "favicon.ico": {
+      "sha256": "f9deac3b603871444b4e793b65dee678af03990b9d52be1a475c2180db21e297",
+      "size": 3668
+    },
+    "favicon-16x16.png": {
+      "sha256": "0d673c0abbc4e927d6ac24ba7fe6ecb633c748f4b2ffdae2f8c7df7f08b3a1da",
+      "size": 907
+    },
+    "favicon-32x32.png": {
+      "sha256": "54d15114b2845ca4d11b3b606e2ead6835d73e5db02d1227ece84aafd9f984fb",
+      "size": 2667
+    },
+    "apple-touch-icon.png": {
+      "sha256": "6cb9c210a4701bc101ff6ffcf67733a0cd72c38fc4ba60b19c08dee13cf50cbb",
+      "size": 34728
+    },
+    "icon-192.png": {
+      "sha256": "4f55037c9efc075c94d4bb6e4125996f7c1b15c78d3bbeb26559235231d10c83",
+      "size": 37575
+    },
+    "icon-512.png": {
+      "sha256": "7e2c355e41f14f1c9247b8a8634e95f58515b657b31c02421da22b768d16c608",
+      "size": 130116
+    }
+  }
+}

@@ -10,10 +10,10 @@
 
 <p align="center">
   <a href="https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe">
-    <img src="https://img.shields.io/badge/Download%20for%20Windows-TurkeyTravelMap.exe_(1.89MB)-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Executable" />
+    <img src="https://img.shields.io/badge/Download%20for%20Windows-TurkeyTravelMap.exe_(1.91MB)-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Executable" />
   </a>
   <a href="https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk">
-    <img src="https://img.shields.io/badge/Download%20for%20Android-TurkeyTravelMap.apk_(0.65MB)-3ddc84?style=for-the-badge&logo=android&logoColor=black" alt="Download Android APK" />
+    <img src="https://img.shields.io/badge/Download%20for%20Android-TurkeyTravelMap.apk_(0.81MB)-3ddc84?style=for-the-badge&logo=android&logoColor=black" alt="Download Android APK" />
   </a>
   <a href="https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.mobileconfig">
     <img src="https://img.shields.io/badge/Install%20for%20iOS-Safari%20PWA%20%2F%20Profile-000000?style=for-the-badge&logo=apple&logoColor=white" alt="Install on iOS" />
@@ -21,7 +21,7 @@
   <a href="https://github.com/korgangames/Did-You-Went-To-/releases/latest">
     <img src="https://img.shields.io/badge/GitHub-Releases-10b981?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases" />
   </a>
-  <img src="https://img.shields.io/badge/Version-v1.9.4-f59e0b?style=for-the-badge" alt="Version 1.9.4" />
+  <img src="https://img.shields.io/badge/Version-v1.9.5-f59e0b?style=for-the-badge" alt="Version 1.9.5" />
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License" />
 </p>
 
@@ -33,24 +33,24 @@ Turkey Travel Map is designed to be **completely accessible, private, and effort
 
 | Platform / Method | Download / Link | Size & Details |
 | :--- | :--- | :--- |
-| **🤖 Android (APK)** | [**⬇️ Download TurkeyTravelMap.apk**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk) | **0.65 MB** · Standalone offline APK · Native photo picker, Downloads Backup/Restore & PNG export, GPS |
+| **🤖 Android (APK)** | [**⬇️ Download TurkeyTravelMap.apk**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk) | **0.81 MB** · Target SDK 34 (Android 7–15) · Built-in OTA auto-update, photo picker, Downloads JSON Backup/Restore |
 | **🍏 iOS (iPhone & iPad)** | [**📥 Profile (.mobileconfig)**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.mobileconfig) or Safari **"Add to Home Screen"** | Full-screen Apple Web Clip / PWA · Custom high-res home screen icon |
-| **🪟 Windows (Standalone)** | [**⬇️ Download TurkeyTravelMap.exe**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe) | **1.89 MB** · Single-file standalone executable · Persistent local storage (`port 47832`) |
+| **🪟 Windows (Standalone)** | [**⬇️ Download TurkeyTravelMap.exe**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe) | **1.91 MB** · Single-file standalone executable · Built-in OTA auto-update & persistent local storage (`port 47832`) |
 | **🌐 Web Browser (Any OS)** | Clone / Download repo & double-click [`index.html`](./index.html) | Runs **100% offline** in Chrome, Edge, Firefox, Safari (macOS / Linux / Windows) |
-| **📱 Progressive Web App (PWA)** | Open in mobile browser & tap **"Add to Home Screen"** | Network-first offline caching via Service Worker (`sw.js`) & touch gestures |
+| **📱 Progressive Web App (PWA)** | Open via HTTPS (GitHub Pages) & tap **"Add to Home Screen"** | **Zero APK security warnings** · Network-first offline caching (`sw.js`) & touch gestures |
 | **💻 Local Server (Dev)** | `python -m http.server 8080` or `npx serve .` | Navigate to `http://localhost:8080/index.html` |
 
 ### 🤖 Running on Android (`TurkeyTravelMap.apk`):
-1. **Download** [`TurkeyTravelMap.apk`](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk) directly on your Android phone or tablet.
-2. Tap the downloaded file in your notification panel or Downloads folder.
-3. Tap **Install** (if prompted, allow installation from your browser or file manager).
-4. **Highlights**:
-   - **Ultra-lightweight**: Only **0.65 MB** total size — 100% offline with all 87 city boundaries built in.
+1. **Download** [`TurkeyTravelMap.apk`](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk) directly on your Android phone or tablet (Android 7.0 – 15+).
+2. Tap the downloaded file in your notification panel or Downloads folder and tap **Install**.
+   - **If Google Play Protect prompts**: Tap **More details (*Diğer ayrıntılar*)** &rarr; **Install anyway (*Yine de yükle*)**.
+   - **If on Samsung One UI 6+**: Temporarily toggle off **Auto Blocker (*Otomatik Engelleyici*)** under *Settings &rsaquo; Security and privacy* during this one-time install (then turn it back on).
+   - **No Reinstalls Needed Afterward**: Once installed, tap **`🔄 Update`** inside the app anytime—all future app, map, and UI updates download directly over HTTPS inside the app with zero APK re-installs or security re-approvals!
+3. **Highlights**:
+   - **Built-In OTA In-App Auto-Updater**: Checks [`version.json`](https://github.com/korgangames/Did-You-Went-To-/raw/main/version.json), downloads only changed web assets with SHA-256 verification, and reloads inside the app without touching your saved data.
    - **Native File & Gallery Picker**: Upload trip photos from your Android gallery and restore `.json` backups seamlessly.
-   - **Direct Downloads Export**: **`💾 Backup`** (`.json`) and **`📸 Export Image`** (`.png`) save straight into your phone's **Downloads** folder via Android Scoped Storage (`MediaStore.Downloads`).
+   - **Direct Downloads Export**: **`💾 Backup`** (`.json`) and **`📸 Export Image`** (`.png`) save cleanly into **Downloads** (`MediaStore.Downloads` on Android 10+ / Storage Access Framework on Android 7–9 — zero storage permissions required).
    - **Cross-Device PC ↔ Android Saves**: Export a `.json` backup on Windows and restore it on Android (or vice versa)—all visits, dates, notes, custom colors, and embedded photos transfer intact.
-   - **In-Place Updates**: Signed with a persistent release keystore so future `.apk` updates preserve all saved visits.
-   - **GPS Enabled & Touch Optimized**: Tap "📍 My Location" to locate your province, with touch-friendly Polaroid lightbox viewing and responsive phone layout.
 
 ### 🍏 Running on iOS (iPhone & iPad):
 - **Method A — Safari Home Screen (Recommended)**:
@@ -66,13 +66,25 @@ Turkey Travel Map is designed to be **completely accessible, private, and effort
 1. **Download** [`TurkeyTravelMap.exe`](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe) from the link above or from the [Latest Release](https://github.com/korgangames/Did-You-Went-To-/releases).
 2. **Double-click** the downloaded file.
 3. **Enjoy!**
-   - **Zero dependencies**: No Python, no Node.js, and no installer setup wizard needed.
-   - **Dedicated Window & Persistent Storage**: Launches in an Edge App window on fixed loopback port `47832` so your saved visits persist automatically across restarts.
-   - **100% Offline & Private**: All vector maps, city boundaries, font glyphs, and photo compression engines run in-memory on your machine. Your travel data never leaves your computer.
+   - **Zero dependencies & Built-in OTA Auto-Update**: Launches on fixed loopback port `47832` (preserving saves forever) and checks GitHub automatically on startup so UI & map updates apply via **`🔄 Update`** without re-downloading the `.exe`.
 
 ---
 
-## 🎉 What's New in v1.9.4 (Latest Release)
+## 🎉 What's New in v1.9.5 (Latest Release)
+
+### 🛡️ 1. Android 14+ Installation Fixes & Security Hardening
+- **Explicit SDK Targeting (`minSdkVersion="24"`, `targetSdkVersion="34"`)**: Fixed missing `<uses-sdk>` in `AndroidManifest.xml` (which previously caused Android 14/15 PackageInstaller to reject installation even after user approval and injected unwanted `READ_PHONE_STATE` / legacy storage permissions).
+- **Zero Unnecessary Permissions**: Manifest now requests only `INTERNET`, `ACCESS_FINE_LOCATION`, and `ACCESS_COARSE_LOCATION` (`uses-feature` marked `required="false"`).
+- **Virtual HTTPS Origin (`https://app.turkeymap.local/`)**: Replaced `file:///android_asset/` and permissive file-URL WebView flags with `shouldInterceptRequest`, eliminating scanner false positives while preserving HTTPS secure context for GPS and PNG canvas export.
+- **Crisp Multi-Density Icons**: Generated native launcher icons across `mdpi`, `hdpi`, `xhdpi`, `xxhdpi`, and `xxxhdpi` (`supports-any-density="true"`).
+
+### 🔄 2. Built-In In-App OTA Auto-Updater (Android APK & Windows EXE)
+- **Zero-Reinstall Updates**: Both `TurkeyTravelMap.apk` and `TurkeyTravelMap.exe` now check [`version.json`](https://github.com/korgangames/Did-You-Went-To-/raw/main/version.json) automatically (or when clicking **`🔄 Update`** in the header), download only changed assets with SHA-256 verification, and show an **`✨ Apply Now`** banner that reloads in-place without uninstalling, losing saves, or repeating security approvals.
+- **GitHub Pages Ready (`.github/workflows/pages.yml`)**: Enables one-click zero-warning Chrome/Safari PWA installation once GitHub Pages is switched to GitHub Actions.
+
+---
+
+## 🎉 Earlier Highlights (v1.9.4 & v1.9.3)
 
 ### 🤖 1. Full Native Android APK Bridge (Backup/Restore, Photo Uploads & In-Place Updates)
 - **Native File & Gallery Picker (`onShowFileChooser`)**: Uploading city photos from your Android gallery and importing `.json` backups via **`📂 Restore`** now launch Android's native system picker inside the standalone APK.

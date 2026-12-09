@@ -47,5 +47,6 @@ jobs:
             TurkeyTravelMap.exe
             TurkeyTravelMap.apk
             TurkeyTravelMap.mobileconfig
+            version.json
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -3693,11 +3693,12 @@
     document.getElementById('pwa-install-trigger-btn')?.addEventListener('click', handlePwaInstall);
     document.getElementById('pwa-install-desktop-btn')?.addEventListener('click', handlePwaInstall);
 
-    // Register Service Worker only on non-local web hosts; on localhost / 127.0.0.1 (.exe) unregister any stale SW
+    // Register Service Worker only on real public HTTPS web hosts (skip local .exe loopback and native Android WebView shell)
+    const isNativeAndroid = !!(window.AndroidBridge && typeof window.AndroidBridge.isAndroidApp === 'function' && window.AndroidBridge.isAndroidApp());
     if ('serviceWorker' in navigator) {
-      const isLocalLoopback = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(window.location.hostname);
+      const isLocalLoopback = /^(127\.0\.0\.1|localhost|\[::1\])$/.test(window.location.hostname) || window.location.hostname === 'app.turkeymap.local';
       window.addEventListener('load', () => {
-        if (isLocalLoopback) {
+        if (isLocalLoopback || isNativeAndroid) {
           navigator.serviceWorker.getRegistrations().then(regs => {
             regs.forEach(reg => reg.unregister());
           }).catch(() => {});
@@ -3711,6 +3712,214 @@
         }
       });
     }
+
+    setupInAppUpdater();
+  }
+
+  // --- In-App OTA Auto-Updater (Android APK + Windows EXE + Web) ---
+  const APP_FALLBACK_VERSION = '1.9.5';
+  const REMOTE_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/korgangames/Did-You-Went-To-/main/version.json';
+  let currentRuntimeInfo = {
+    platform: 'web',
+    version: APP_FALLBACK_VERSION,
+    bundledVersion: APP_FALLBACK_VERSION,
+    otaActive: false
+  };
+  let isCheckingUpdate = false;
+
+  function compareSemver(a, b) {
+    const pa = String(a || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b || '0.0.0').replace(/^v/i, '').split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < 3; i++) {
+      const va = pa[i] || 0;
+      const vb = pb[i] || 0;
+      if (va > vb) return 1;
+      if (va < vb) return -1;
+    }
+    return 0;
+  }
+
+  function updateVersionLabels(info) {
+    if (!info || !info.version) return;
+    currentRuntimeInfo = info;
+    const badge = document.getElementById('app-version-badge');
+    if (badge) {
+      badge.textContent = `v${info.version} · 81 Provinces + 6 KKTC (87 Cities)`;
+    }
+    const modalStatus = document.getElementById('modal-update-status-text');
+    if (modalStatus) {
+      const platLabel = info.platform === 'android' ? 'Android App' : (info.platform === 'windows' ? 'Windows App' : 'Web');
+      const otaSuffix = info.otaActive ? ' (OTA Updated)' : '';
+      modalStatus.textContent = `v${info.version} · ${platLabel}${otaSuffix}`;
+    }
+  }
+
+  function showUpdateReadyBanner(newVersion, notes) {
+    const dot = document.getElementById('update-ready-dot');
+    const banner = document.getElementById('app-update-banner');
+    const textEl = document.getElementById('app-update-banner-text');
+    if (dot) dot.style.display = 'inline-block';
+    if (textEl) {
+      textEl.textContent = `Version v${newVersion} downloaded in-app${notes ? ': ' + notes : '!'}`;
+    }
+    if (banner) {
+      banner.style.display = 'flex';
+    }
+    const modalStatus = document.getElementById('modal-update-status-text');
+    if (modalStatus) {
+      modalStatus.textContent = `v${newVersion} ready — tap Apply Now to reload`;
+    }
+  }
+
+  function handleUpdateEventPayload(evt) {
+    if (!evt) return;
+    isCheckingUpdate = false;
+    const btn = document.getElementById('app-update-btn');
+    const modalBtn = document.getElementById('modal-check-update-btn');
+    if (btn) btn.disabled = false;
+    if (modalBtn) {
+      modalBtn.disabled = false;
+      modalBtn.textContent = 'Check Now';
+    }
+
+    if (evt.status === 'updated') {
+      showUpdateReadyBanner(evt.version, evt.notes);
+      showToast(`✨ Update v${evt.version} downloaded! Tap "Apply Now" to reload without reinstalling.`);
+    } else if (evt.status === 'up_to_date') {
+      if (!evt.silent) {
+        showToast(`✅ You are running the latest version (v${evt.version || currentRuntimeInfo.version}).`);
+      }
+      updateVersionLabels(currentRuntimeInfo);
+    } else if (evt.status === 'offline' || evt.status === 'error') {
+      if (!evt.silent) {
+        showToast(evt.message || 'Could not check for updates (are you offline?).');
+      }
+    }
+  }
+
+  window.__onAppUpdateEvent = function (rawPayload) {
+    try {
+      const evt = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+      handleUpdateEventPayload(evt);
+    } catch (e) {
+      console.warn('Update event parse error:', e);
+    }
+  };
+
+  async function detectRuntimeInfo() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.getAppInfo === 'function') {
+      try {
+        const info = JSON.parse(window.AndroidBridge.getAppInfo());
+        updateVersionLabels(info);
+        return info;
+      } catch (e) { /* fallback */ }
+    }
+
+    if (window.location.hostname === '127.0.0.1' || window.location.hostname === 'localhost') {
+      try {
+        const res = await fetch('/__app_info?t=' + Date.now(), { cache: 'no-store' });
+        if (res.ok) {
+          const info = await res.json();
+          updateVersionLabels(info);
+          return info;
+        }
+      } catch (e) { /* dev server without /__app_info */ }
+    }
+
+    updateVersionLabels(currentRuntimeInfo);
+    return currentRuntimeInfo;
+  }
+
+  async function triggerAppUpdateCheck(silent = false) {
+    if (isCheckingUpdate) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      if (!silent) showToast('Offline: connect to internet to check for updates.');
+      return;
+    }
+
+    isCheckingUpdate = true;
+    const btn = document.getElementById('app-update-btn');
+    const modalBtn = document.getElementById('modal-check-update-btn');
+    if (!silent) {
+      if (btn) btn.disabled = true;
+      if (modalBtn) {
+        modalBtn.disabled = true;
+        modalBtn.textContent = 'Checking...';
+      }
+      showToast('Checking for in-app updates...');
+    }
+
+    // 1. Native Android APK OTA Updater
+    if (window.AndroidBridge && typeof window.AndroidBridge.checkForUpdates === 'function') {
+      window.AndroidBridge.checkForUpdates(!!silent);
+      return;
+    }
+
+    // 2. Standalone Windows EXE OTA Updater
+    if (currentRuntimeInfo.platform === 'windows') {
+      try {
+        const res = await fetch('/__check_update?t=' + Date.now(), { cache: 'no-store' });
+        const payload = await res.json();
+        payload.silent = silent;
+        handleUpdateEventPayload(payload);
+      } catch (e) {
+        handleUpdateEventPayload({ status: 'error', silent, message: 'Update check failed.' });
+      }
+      return;
+    }
+
+    // 3. Web / PWA Update Check
+    try {
+      const targetUrl = window.location.protocol === 'file:'
+        ? `${REMOTE_VERSION_MANIFEST_URL}?t=${Date.now()}`
+        : `./version.json?t=${Date.now()}`;
+      const res = await fetch(targetUrl, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const manifest = await res.json();
+      if (compareSemver(manifest.version, currentRuntimeInfo.version) > 0) {
+        if ('caches' in window) {
+          const keys = await caches.keys().catch(() => []);
+          await Promise.all(keys.filter(k => k.startsWith('turkey-travel-map-')).map(k => caches.delete(k))).catch(() => {});
+        }
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg) await reg.update().catch(() => {});
+        }
+        handleUpdateEventPayload({ status: 'updated', version: manifest.version, notes: manifest.notes, silent });
+      } else {
+        handleUpdateEventPayload({ status: 'up_to_date', version: currentRuntimeInfo.version, silent });
+      }
+    } catch (e) {
+      handleUpdateEventPayload({ status: 'offline', silent });
+    }
+  }
+
+  function applyPendingUpdate() {
+    const baseHref = window.location.href.split('#')[0].split('?')[0];
+    if (window.location.protocol === 'file:') {
+      window.location.reload();
+    } else {
+      window.location.replace(baseHref + '?t=' + Date.now());
+    }
+  }
+
+  function setupInAppUpdater() {
+    document.getElementById('app-update-btn')?.addEventListener('click', () => triggerAppUpdateCheck(false));
+    document.getElementById('modal-check-update-btn')?.addEventListener('click', () => triggerAppUpdateCheck(false));
+    document.getElementById('apply-update-now-btn')?.addEventListener('click', applyPendingUpdate);
+    document.getElementById('dismiss-update-banner-btn')?.addEventListener('click', () => {
+      const banner = document.getElementById('app-update-banner');
+      if (banner) banner.style.display = 'none';
+    });
+
+    detectRuntimeInfo().then((info) => {
+      // Automatic silent background check inside Android APK & Windows EXE shortly after launch
+      if (info && (info.platform === 'android' || info.platform === 'windows')) {
+        setTimeout(() => {
+          triggerAppUpdateCheck(true);
+        }, 2500);
+      }
+    });
   }
 
   // --- Initial Launch ---

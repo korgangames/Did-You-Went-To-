@@ -22,7 +22,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="style.css?v=1.9.4">
+  <link rel="stylesheet" href="style.css?v=1.9.5">
   
   <!-- Leaflet CDN for Real Map Satellite/Street Mode (optional, vector map runs 100% offline) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
@@ -39,7 +39,7 @@
       <div class="brand-titles">
         <h1>
           Turkey Travel Map
-          <span class="badge-country">v1.9.4 · 81 Provinces + 6 KKTC (87 Cities)</span>
+          <span class="badge-country" id="app-version-badge">v1.9.5 · 81 Provinces + 6 KKTC (87 Cities)</span>
         </h1>
         <p>Interactive journey map, visit categorizer, GPS locator &amp; chronological timeline</p>
       </div>
@@ -56,6 +56,11 @@
 
       <button class="btn btn-sm" id="mobile-install-btn" title="Download &amp; Install App for Android, iOS &amp; Windows" style="border-color:var(--accent-blue);color:var(--accent-blue);">
         <span>📲</span> Mobile / Install
+      </button>
+
+      <button class="btn btn-sm" id="app-update-btn" title="Check for in-app updates without reinstalling">
+        <span>🔄</span> Update
+        <span id="update-ready-dot" class="update-ready-dot" style="display:none;"></span>
       </button>
 
       <div class="segmented-control">
@@ -77,6 +82,18 @@
       </button>
     </div>
   </header>
+
+  <!-- In-App Auto-Update Banner (Shown automatically when an OTA update is ready) -->
+  <div id="app-update-banner" class="app-update-banner" style="display:none;">
+    <div class="update-banner-content">
+      <span class="update-banner-badge">✨ Update Ready</span>
+      <span id="app-update-banner-text">A new version has been downloaded in-app and is ready to apply.</span>
+    </div>
+    <div class="update-banner-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="apply-update-now-btn">🔄 Apply Now</button>
+      <button type="button" class="btn btn-sm" id="dismiss-update-banner-btn" title="Dismiss">✕</button>
+    </div>
+  </div>
 
   <!-- Main Container -->
   <main class="app-container">
@@ -858,25 +875,34 @@
             <div class="card-badge">Direct APK</div>
             <div class="card-icon">🤖</div>
             <div class="card-title">Download Android APK</div>
-            <div class="card-desc">Standalone offline Android app with GPS locator, native photo gallery picker, and direct Downloads backup/restore compatible with PC saves.</div>
-            <div class="card-meta">Version 1.9.4 · 0.65 MB · 100% Offline · PC Save Sync via JSON</div>
+            <div class="card-desc">Standalone Android app (Target SDK 34) with built-in OTA auto-updates, GPS locator, photo picker, and Downloads JSON Backup/Restore.</div>
+            <div class="card-meta">Version 1.9.5 · 0.81 MB · Android 7–15 · Built-in Auto-Update</div>
             <a href="TurkeyTravelMap.apk" download="TurkeyTravelMap.apk" class="btn btn-primary btn-block download-btn">
               <span>⬇️</span> Download TurkeyTravelMap.apk
             </a>
-            <div class="card-subnote">Tap file after download &gt; Tap "Install". Transfer saves between PC &amp; Android anytime via <strong>Backup / Restore (.json)</strong>.</div>
+            <div class="card-subnote">Install once — future app/map updates arrive automatically inside the app with no reinstall!</div>
           </div>
 
           <div class="platform-download-card">
-            <div class="card-badge">Instant PWA</div>
+            <div class="card-badge">No APK Warnings</div>
             <div class="card-icon">⚡</div>
-            <div class="card-title">Add to Home Screen</div>
-            <div class="card-desc">Install directly from Chrome or Edge as a progressive web application.</div>
-            <div class="card-meta">Zero storage footprint · Instant launch</div>
+            <div class="card-title">Add to Home Screen (PWA)</div>
+            <div class="card-desc">Install directly from Chrome/Edge onto your Home Screen with zero unknown-source or Play Protect prompts.</div>
+            <div class="card-meta">Zero APK security prompts · Instant launch</div>
             <button id="pwa-install-trigger-btn" class="btn btn-secondary btn-block">
               <span>📲</span> Add to Home Screen
             </button>
             <div class="card-subnote">Or open Chrome menu (⋮) &gt; Tap <strong>"Install app"</strong> or <strong>"Add to Home screen"</strong>.</div>
           </div>
+        </div>
+
+        <div class="android-install-help">
+          <div style="font-weight:700;font-size:0.78rem;margin-bottom:0.25rem;color:var(--text-primary);">🛡️ Android Sideloading Tips (If blocked after permission)</div>
+          <ul style="margin:0;padding-left:1.1rem;font-size:0.72rem;color:var(--text-secondary);line-height:1.45;">
+            <li><strong>Google Play Protect</strong>: Tap <em>More details / Diğer ayrıntılar</em> &rarr; <em>Install anyway / Yine de yükle</em>.</li>
+            <li><strong>Samsung One UI 6+</strong>: Temporarily turn off <em>Auto Blocker / Otomatik Engelleyici</em> under <em>Settings &rsaquo; Security &amp; privacy</em> for the one-time install.</li>
+            <li><strong>Built-in Auto-Update</strong>: Once installed, tap <strong>🔄 Update</strong> in the header to update in-app forever without uninstalling or re-approving!</li>
+          </ul>
         </div>
       </div>
 
@@ -922,8 +948,8 @@
             <div class="card-badge">Windows Standalone</div>
             <div class="card-icon">🪟</div>
             <div class="card-title">Download for Windows</div>
-            <div class="card-desc">Portable single-file executable for Windows 10 &amp; 11. Zero installation wizard.</div>
-            <div class="card-meta">Version 1.9.4 · 1.89 MB · Standalone .exe</div>
+            <div class="card-desc">Portable single-file executable for Windows 10 &amp; 11 with built-in OTA in-app updates and persistent local storage.</div>
+            <div class="card-meta">Version 1.9.5 · 1.91 MB · Standalone .exe</div>
             <a href="TurkeyTravelMap.exe" download="TurkeyTravelMap.exe" class="btn btn-primary btn-block download-btn">
               <span>⬇️</span> Download TurkeyTravelMap.exe
             </a>
@@ -944,12 +970,20 @@
         </div>
       </div>
 
+      <!-- In-App Auto-Update Status Footer -->
+      <div class="modal-update-footer" id="modal-update-footer">
+        <div style="font-size:0.76rem;color:var(--text-secondary);">
+          <strong>🔄 In-App Auto-Update:</strong> <span id="modal-update-status-text">Checking version...</span>
+        </div>
+        <button type="button" class="btn btn-sm" id="modal-check-update-btn">Check Now</button>
+      </div>
+
     </div>
   </div>
 
   <!-- Load Data and Main Script -->
   <script src="turkey-data.js"></script>
-  <script src="app.js?v=1.9.4"></script>
+  <script src="app.js?v=1.9.5"></script>
 
 </body>
 </html>

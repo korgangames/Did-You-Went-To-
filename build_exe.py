@@ -1,7 +1,9 @@
 import os
 import sys
+import json
 import subprocess
-import shutil
+
+import generate_version
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -12,6 +14,7 @@ ASSETS = [
     'app.js',
     'turkey-data.js',
     'manifest.json',
+    'version.json',
     'sw.js',
     'icon.svg',
     'favicon.svg',
@@ -24,42 +27,67 @@ ASSETS = [
 ]
 
 CS_SOURCE = r'''using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Diagnostics;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
+using System.Web.Script.Serialization;
 using System.Windows.Forms;
 using System.Drawing;
 
 [assembly: AssemblyTitle("Turkey Travel Map")]
 [assembly: AssemblyDescription("Interactive Turkey & Northern Cyprus Travel Map & Journey Log")]
 [assembly: AssemblyProduct("Turkey Travel Map")]
-[assembly: AssemblyVersion("1.9.4.0")]
-[assembly: AssemblyFileVersion("1.9.4.0")]
+[assembly: AssemblyVersion("__EXE_VERSION__")]
+[assembly: AssemblyFileVersion("__EXE_VERSION__")]
 
 namespace TurkeyTravelMap
 {
     static class Program
     {
+        private const string BUNDLED_VERSION = "__BUNDLED_VERSION__";
+        private const string UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/korgangames/Did-You-Went-To-/main/version.json";
+
         private static HttpListener _listener;
         private static Thread _serverThread;
         private static volatile bool _isRunning = true;
         private static int _port;
         private static Process _browserProcess;
         private static NotifyIcon _trayIcon;
+        private static readonly object _updateLock = new object();
+
+        private static string OtaRootDir
+        {
+            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TurkeyTravelMap"); }
+        }
+
+        private static string OtaWebDir
+        {
+            get { return Path.Combine(OtaRootDir, "webapp"); }
+        }
 
         [STAThread]
         static void Main()
         {
+            try
+            {
+                ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072 | SecurityProtocolType.Tls11 | SecurityProtocolType.Tls;
+            }
+            catch { }
+
             // Ensure only one instance runs at a time or focus existing
             bool isNewInstance;
             using (var mutex = new Mutex(true, "TurkeyTravelMapApp_Mutex_v1", out isNewInstance))
             {
                 if (!isNewInstance)
                 {
-                    LaunchBrowser("http://127.0.0.1:47832/?v=1.9.4");
+                    LaunchBrowser("http://127.0.0.1:47832/?v=" + BUNDLED_VERSION);
                     return;
                 }
 
@@ -69,7 +97,7 @@ namespace TurkeyTravelMap
                 // 1. Prefer a fixed loopback port so localStorage persists across restarts
                 _port = GetPreferredOrFreePort(47832);
                 string serverPrefix = string.Format("http://127.0.0.1:{0}/", _port);
-                string appUrl = string.Format("http://127.0.0.1:{0}/?v=1.9.4", _port);
+                string appUrl = string.Format("http://127.0.0.1:{0}/?v={1}", _port, BUNDLED_VERSION);
 
                 // 2. Start embedded HTTP server
                 try
@@ -126,6 +154,204 @@ namespace TurkeyTravelMap
             }
         }
 
+        private static int CompareSemver(string a, string b)
+        {
+            string ca = (a ?? "0.0.0").TrimStart('v', 'V');
+            string cb = (b ?? "0.0.0").TrimStart('v', 'V');
+            string[] pa = ca.Split('.');
+            string[] pb = cb.Split('.');
+            for (int i = 0; i < 3; i++)
+            {
+                int va = 0, vb = 0;
+                if (i < pa.Length) int.TryParse(pa[i], out va);
+                if (i < pb.Length) int.TryParse(pb[i], out vb);
+                if (va > vb) return 1;
+                if (va < vb) return -1;
+            }
+            return 0;
+        }
+
+        private static string GetOtaVersion()
+        {
+            try
+            {
+                string verPath = Path.Combine(OtaWebDir, "version.json");
+                if (!File.Exists(verPath)) return null;
+                string raw = File.ReadAllText(verPath, Encoding.UTF8);
+                var ser = new JavaScriptSerializer();
+                var dict = ser.DeserializeObject(raw) as Dictionary<string, object>;
+                if (dict != null && dict.ContainsKey("version"))
+                {
+                    return Convert.ToString(dict["version"]);
+                }
+            }
+            catch { }
+            return null;
+        }
+
+        private static bool IsOtaActive()
+        {
+            string otaVer = GetOtaVersion();
+            return !string.IsNullOrEmpty(otaVer) && CompareSemver(otaVer, BUNDLED_VERSION) > 0;
+        }
+
+        private static string GetActiveVersion()
+        {
+            string otaVer = GetOtaVersion();
+            if (!string.IsNullOrEmpty(otaVer) && CompareSemver(otaVer, BUNDLED_VERSION) > 0)
+            {
+                return otaVer;
+            }
+            return BUNDLED_VERSION;
+        }
+
+        private static byte[] ReadAssetBytes(string relName)
+        {
+            if (IsOtaActive())
+            {
+                string otaPath = Path.Combine(OtaWebDir, relName);
+                if (File.Exists(otaPath))
+                {
+                    return File.ReadAllBytes(otaPath);
+                }
+            }
+
+            Assembly assembly = Assembly.GetExecutingAssembly();
+            using (Stream s = assembly.GetManifestResourceStream(relName))
+            {
+                if (s == null) return null;
+                using (var ms = new MemoryStream())
+                {
+                    s.CopyTo(ms);
+                    return ms.ToArray();
+                }
+            }
+        }
+
+        private static string Sha256Hex(byte[] bytes)
+        {
+            using (var sha = SHA256.Create())
+            {
+                byte[] hash = sha.ComputeHash(bytes);
+                var sb = new StringBuilder(hash.Length * 2);
+                for (int i = 0; i < hash.Length; i++)
+                {
+                    sb.Append(hash[i].ToString("x2"));
+                }
+                return sb.ToString();
+            }
+        }
+
+        private static byte[] DownloadUrlBytes(string url)
+        {
+            var req = (HttpWebRequest)WebRequest.Create(url);
+            req.Method = "GET";
+            req.Timeout = 12000;
+            req.ReadWriteTimeout = 15000;
+            req.UserAgent = "TurkeyTravelMap-Windows/" + BUNDLED_VERSION;
+            using (var resp = (HttpWebResponse)req.GetResponse())
+            using (var stream = resp.GetResponseStream())
+            using (var ms = new MemoryStream())
+            {
+                stream.CopyTo(ms);
+                return ms.ToArray();
+            }
+        }
+
+        private static string PerformOtaUpdateJson()
+        {
+            var ser = new JavaScriptSerializer();
+            lock (_updateLock)
+            {
+                try
+                {
+                    string activeVer = GetActiveVersion();
+                    long ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    byte[] manifestBytes = DownloadUrlBytes(UPDATE_MANIFEST_URL + "?t=" + ts);
+                    string manifestStr = Encoding.UTF8.GetString(manifestBytes);
+                    var remote = ser.DeserializeObject(manifestStr) as Dictionary<string, object>;
+                    if (remote == null || !remote.ContainsKey("version"))
+                    {
+                        throw new Exception("Invalid update manifest.");
+                    }
+
+                    string remoteVer = Convert.ToString(remote["version"]);
+                    string notes = remote.ContainsKey("notes") ? Convert.ToString(remote["notes"]) : "";
+                    string baseUrl = remote.ContainsKey("baseUrl")
+                        ? Convert.ToString(remote["baseUrl"])
+                        : "https://raw.githubusercontent.com/korgangames/Did-You-Went-To-/main/";
+                    if (!baseUrl.EndsWith("/")) baseUrl += "/";
+
+                    if (string.IsNullOrEmpty(remoteVer) || CompareSemver(remoteVer, activeVer) <= 0)
+                    {
+                        return ser.Serialize(new { status = "up_to_date", version = activeVer, bundledVersion = BUNDLED_VERSION });
+                    }
+
+                    var filesDict = remote.ContainsKey("files") ? remote["files"] as Dictionary<string, object> : null;
+                    if (filesDict == null || !filesDict.ContainsKey("index.html") || !filesDict.ContainsKey("app.js"))
+                    {
+                        throw new Exception("Incomplete file list in update manifest.");
+                    }
+
+                    Directory.CreateDirectory(OtaRootDir);
+                    string stagingDir = Path.Combine(OtaRootDir, "webapp_tmp");
+                    if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true);
+                    Directory.CreateDirectory(stagingDir);
+
+                    foreach (var kv in filesDict)
+                    {
+                        string fname = kv.Key;
+                        if (string.IsNullOrEmpty(fname) || fname.Contains("..") || fname.Contains("/") || fname.Contains("\\"))
+                            continue;
+
+                        var meta = kv.Value as Dictionary<string, object>;
+                        string expectedSha = (meta != null && meta.ContainsKey("sha256")) ? Convert.ToString(meta["sha256"]) : "";
+
+                        byte[] fileBytes = null;
+                        if (!string.IsNullOrEmpty(expectedSha))
+                        {
+                            byte[] localBytes = ReadAssetBytes(fname);
+                            if (localBytes != null && string.Equals(Sha256Hex(localBytes), expectedSha, StringComparison.OrdinalIgnoreCase))
+                            {
+                                fileBytes = localBytes;
+                            }
+                        }
+
+                        if (fileBytes == null)
+                        {
+                            fileBytes = DownloadUrlBytes(baseUrl + fname + "?t=" + ts);
+                            if (!string.IsNullOrEmpty(expectedSha) && !string.Equals(Sha256Hex(fileBytes), expectedSha, StringComparison.OrdinalIgnoreCase))
+                            {
+                                throw new Exception("Checksum verification failed for " + fname);
+                            }
+                        }
+
+                        if (fileBytes.Length == 0)
+                        {
+                            throw new Exception("Downloaded empty asset: " + fname);
+                        }
+
+                        File.WriteAllBytes(Path.Combine(stagingDir, fname), fileBytes);
+                    }
+
+                    File.WriteAllBytes(Path.Combine(stagingDir, "version.json"), manifestBytes);
+
+                    string liveDir = OtaWebDir;
+                    string backupDir = Path.Combine(OtaRootDir, "webapp_old");
+                    if (Directory.Exists(backupDir)) Directory.Delete(backupDir, true);
+                    if (Directory.Exists(liveDir)) Directory.Move(liveDir, backupDir);
+                    Directory.Move(stagingDir, liveDir);
+                    if (Directory.Exists(backupDir)) Directory.Delete(backupDir, true);
+
+                    return ser.Serialize(new { status = "updated", version = remoteVer, notes = notes, bundledVersion = BUNDLED_VERSION });
+                }
+                catch (Exception ex)
+                {
+                    return ser.Serialize(new { status = "offline", message = "Could not check for updates: " + ex.Message });
+                }
+            }
+        }
+
         private static void ServerWorker()
         {
             while (_isRunning && _listener != null && _listener.IsListening)
@@ -146,6 +372,19 @@ namespace TurkeyTravelMap
             }
         }
 
+        private static void SendJsonResponse(HttpListenerContext context, string json)
+        {
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
+            context.Response.ContentType = "application/json; charset=utf-8";
+            context.Response.StatusCode = 200;
+            context.Response.ContentLength64 = bytes.Length;
+            context.Response.AddHeader("Access-Control-Allow-Origin", "*");
+            context.Response.AddHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+            context.Response.OutputStream.Write(bytes, 0, bytes.Length);
+            context.Response.OutputStream.Flush();
+            context.Response.Close();
+        }
+
         private static void HandleRequest(HttpListenerContext context)
         {
             try
@@ -157,14 +396,33 @@ namespace TurkeyTravelMap
                     filename = "index.html";
                 }
 
-                // Serve a self-cleaning Service Worker on localhost so stale PWA caches never hide .exe updates
+                if (filename.Equals("__app_info", StringComparison.OrdinalIgnoreCase))
+                {
+                    var ser = new JavaScriptSerializer();
+                    SendJsonResponse(context, ser.Serialize(new
+                    {
+                        platform = "windows",
+                        version = GetActiveVersion(),
+                        bundledVersion = BUNDLED_VERSION,
+                        otaActive = IsOtaActive()
+                    }));
+                    return;
+                }
+
+                if (filename.Equals("__check_update", StringComparison.OrdinalIgnoreCase))
+                {
+                    SendJsonResponse(context, PerformOtaUpdateJson());
+                    return;
+                }
+
+                // Serve a self-cleaning Service Worker on localhost so stale PWA caches never hide updates
                 if (filename.Equals("sw.js", StringComparison.OrdinalIgnoreCase))
                 {
                     string cleanupSw = "self.addEventListener('install', () => self.skipWaiting());" +
                                        "self.addEventListener('activate', e => {" +
                                        "  e.waitUntil(caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(() => self.registration.unregister()));" +
                                        "});";
-                    byte[] swBytes = System.Text.Encoding.UTF8.GetBytes(cleanupSw);
+                    byte[] swBytes = Encoding.UTF8.GetBytes(cleanupSw);
                     context.Response.ContentType = "application/javascript; charset=utf-8";
                     context.Response.StatusCode = 200;
                     context.Response.ContentLength64 = swBytes.Length;
@@ -175,13 +433,29 @@ namespace TurkeyTravelMap
                     return;
                 }
 
-                Assembly assembly = Assembly.GetExecutingAssembly();
-                Stream stream = assembly.GetManifestResourceStream(filename);
+                Stream stream = null;
+                string safeName = Path.GetFileName(filename);
 
-                // Fallback to disk file next to executable (for mobile packages like .apk / .mobileconfig)
+                // 1. Prefer OTA updated webapp files when newer than bundled version
+                if (IsOtaActive() && !string.IsNullOrEmpty(safeName))
+                {
+                    string otaFile = Path.Combine(OtaWebDir, safeName);
+                    if (File.Exists(otaFile))
+                    {
+                        stream = File.OpenRead(otaFile);
+                    }
+                }
+
+                // 2. Embedded assembly resource
                 if (stream == null)
                 {
-                    string safeName = Path.GetFileName(filename);
+                    Assembly assembly = Assembly.GetExecutingAssembly();
+                    stream = assembly.GetManifestResourceStream(filename);
+                }
+
+                // 3. Fallback to disk file next to executable (for mobile packages like .apk / .mobileconfig)
+                if (stream == null && !string.IsNullOrEmpty(safeName))
+                {
                     string exeDirFile = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, safeName);
                     if (File.Exists(exeDirFile))
                     {
@@ -298,6 +572,7 @@ namespace TurkeyTravelMap
 
                 var menu = new ContextMenuStrip();
                 menu.Items.Add("Open Travel Map", null, (s, e) => LaunchBrowser(appUrl));
+                menu.Items.Add("Check for Updates", null, (s, e) => { PerformOtaUpdateJson(); LaunchBrowser(appUrl); });
                 menu.Items.Add("-");
                 menu.Items.Add("Exit", null, (s, e) => Application.Exit());
 
@@ -311,7 +586,12 @@ namespace TurkeyTravelMap
 }
 '''
 
+
 def build_executable():
+    manifest_meta = generate_version.build_manifest()
+    app_ver = manifest_meta["version"]
+    exe_ver = manifest_meta.get("exeVersion") or f"{app_ver}.0"
+
     csc_candidates = [
         r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe",
         r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe",
@@ -326,12 +606,13 @@ def build_executable():
         print("ERROR: csc.exe compiler not found.")
         sys.exit(1)
 
-    print(f"Using C# compiler: {csc_path}")
+    print(f"Using C# compiler: {csc_path} (v{app_ver})")
 
     # Write C# launcher source
     cs_path = os.path.join(ROOT_DIR, 'Launcher.cs')
+    source_code = CS_SOURCE.replace('__BUNDLED_VERSION__', app_ver).replace('__EXE_VERSION__', exe_ver)
     with open(cs_path, 'w', encoding='utf-8') as f:
-        f.write(CS_SOURCE)
+        f.write(source_code)
 
     out_exe = os.path.join(ROOT_DIR, 'TurkeyTravelMap.exe')
 
@@ -344,6 +625,7 @@ def build_executable():
         '/r:System.dll',
         '/r:System.Core.dll',
         '/r:System.Drawing.dll',
+        '/r:System.Web.Extensions.dll',
         '/r:System.Windows.Forms.dll',
         f'/out:{out_exe}',
     ]
@@ -380,12 +662,13 @@ def build_executable():
     if os.path.exists(out_exe):
         size_bytes = os.path.getsize(out_exe)
         size_mb = size_bytes / (1024 * 1024)
-        print(f"\nSUCCESS! Created standalone executable:")
+        print(f"\nSUCCESS! Created standalone executable v{app_ver}:")
         print(f"  Path: {out_exe}")
         print(f"  Size: {size_mb:.2f} MB ({size_bytes:,} bytes)")
     else:
         print("Output executable not found.")
         sys.exit(1)
+
 
 if __name__ == '__main__':
     build_executable()

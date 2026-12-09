@@ -1,10 +1,11 @@
-const CACHE_NAME = 'turkey-travel-map-v1.9.4';
+const CACHE_NAME = 'turkey-travel-map-v1.9.5';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './turkey-data.js',
+  './version.json',
   './manifest.json',
   './icon.svg',
   './favicon.svg',
