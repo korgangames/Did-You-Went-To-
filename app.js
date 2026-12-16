@@ -35,6 +35,7 @@
     visits: [], // Array of visit objects: { id, plate, cityName, category, isDated, date, livedType, startDate, endDate, isStillLiving, durationYears, notes, photo, createdAt }
     citySettings: {}, // { [plate]: { color, stripeColor, dotColor } }
     activeView: 'vector', // 'vector' | 'leaflet'
+    colorMode: 'category', // 'category' | 'date'
     theme: 'light',
     sidebarCollapsed: false,
     selectedPlate: null,
@@ -143,6 +144,7 @@
         if (parsed.visits) state.visits = parsed.visits;
         if (parsed.citySettings) state.citySettings = parsed.citySettings;
         if (parsed.theme) state.theme = parsed.theme;
+        if (parsed.colorMode === 'date' || parsed.colorMode === 'category') state.colorMode = parsed.colorMode;
         if (typeof parsed.showLabels === 'boolean') state.showLabels = parsed.showLabels;
         if (typeof parsed.showPhotos === 'boolean') state.showPhotos = parsed.showPhotos;
       }
@@ -193,6 +195,7 @@
     // Apply toggle buttons state
     document.getElementById('toggle-labels-btn')?.classList.toggle('active', state.showLabels);
     document.getElementById('toggle-photos-btn')?.classList.toggle('active', state.showPhotos);
+    syncColorModeUI();
   }
 
   // Save state to localStorage
@@ -202,6 +205,7 @@
         visits: state.visits,
         citySettings: state.citySettings,
         theme: state.theme,
+        colorMode: state.colorMode,
         showLabels: state.showLabels,
         showPhotos: state.showPhotos
       }));
@@ -340,6 +344,210 @@
     return state.citySettings[plate];
   }
 
+  // --- Chronological Date Gradient Mode (Earliest = Green, Most Recent = Red) ---
+  let latestGradientData = null;
+
+  function hslToHex(h, s, l) {
+    const sn = s / 100;
+    const ln = l / 100;
+    const a = sn * Math.min(ln, 1 - ln);
+    const f = (n) => {
+      const k = (n + h / 30) % 12;
+      const c = ln - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+      return Math.round(255 * c).toString(16).padStart(2, '0');
+    };
+    return `#${f(0)}${f(8)}${f(4)}`;
+  }
+
+  function getVisitDateTimestamp(v) {
+    if (!v) return null;
+    if (v.isPlacedUndated && v.placedTimestamp != null) {
+      const ts = Number(v.placedTimestamp);
+      return isNaN(ts) ? null : ts;
+    }
+    const dStr = v.startDate || v.date;
+    if (!v.isDated || !dStr) return null;
+    const parts = String(dStr).split('-');
+    if (parts.length === 3) {
+      return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0).getTime();
+    } else if (parts.length === 2) {
+      return new Date(Number(parts[0]), Number(parts[1]) - 1, 15, 12, 0, 0).getTime();
+    } else if (parts.length === 1 && parts[0].length === 4) {
+      return new Date(Number(parts[0]), 6, 1, 12, 0, 0).getTime();
+    }
+    const parsed = Date.parse(dStr);
+    return isNaN(parsed) ? null : parsed;
+  }
+
+  function getVisitReferenceDateLabel(v) {
+    if (!v) return 'Undated';
+    if (v.isPlacedUndated && v.placedTimestamp != null) {
+      return `${new Date(Number(v.placedTimestamp)).getFullYear()} (Timeline)`;
+    }
+    const dStr = v.startDate || v.date;
+    return dStr ? formatDate(dStr) : 'Undated';
+  }
+
+  function getGradientHexForRatio(t) {
+    const clamped = Math.max(0, Math.min(1, t));
+    let h, s, l;
+    if (clamped <= 0.5) {
+      const u = clamped * 2;
+      h = 138 + (52 - 138) * u;
+      s = 74 + (92 - 74) * u;
+      l = 40 + (48 - 40) * u;
+    } else {
+      const u = (clamped - 0.5) * 2;
+      h = 52 + (0 - 52) * u;
+      s = 92 + (84 - 92) * u;
+      l = 48 + (49 - 48) * u;
+    }
+    return hslToHex(h, s, l);
+  }
+
+  // Uses the earliest (first) dated visit per city as the gradient color reference
+  function computeDateGradientMap() {
+    const firstByPlate = {};
+    const undatedPlates = new Set();
+    let minTs = Infinity;
+    let maxTs = -Infinity;
+    let minVisit = null;
+    let maxVisit = null;
+
+    for (let plate = 1; plate <= TOTAL_CITIES; plate++) {
+      const cityVisits = state.visits.filter(v => Number(v.plate) === plate);
+      if (cityVisits.length === 0) continue;
+
+      let earliestEntry = null;
+      cityVisits.forEach(v => {
+        const ts = getVisitDateTimestamp(v);
+        if (ts === null) return;
+        if (
+          !earliestEntry ||
+          ts < earliestEntry.ts ||
+          (ts === earliestEntry.ts && (v.createdAt || 0) < (earliestEntry.visit.createdAt || 0))
+        ) {
+          earliestEntry = { ts, visit: v };
+        }
+      });
+
+      if (!earliestEntry) {
+        undatedPlates.add(plate);
+        continue;
+      }
+
+      firstByPlate[plate] = {
+        ...earliestEntry,
+        totalVisits: cityVisits.length
+      };
+
+      if (earliestEntry.ts < minTs) {
+        minTs = earliestEntry.ts;
+        minVisit = earliestEntry.visit;
+      }
+      if (earliestEntry.ts > maxTs) {
+        maxTs = earliestEntry.ts;
+        maxVisit = earliestEntry.visit;
+      }
+    }
+
+    const byPlate = {};
+    const span = maxTs - minTs;
+    const datedCount = Object.keys(firstByPlate).length;
+
+    Object.keys(firstByPlate).forEach(plateStr => {
+      const entry = firstByPlate[plateStr];
+      const ratio = span > 0 ? (entry.ts - minTs) / span : 0;
+      byPlate[plateStr] = {
+        status: 'dated',
+        ts: entry.ts,
+        visit: entry.visit,
+        totalVisits: entry.totalVisits,
+        ratio,
+        color: getGradientHexForRatio(ratio),
+        dateLabel: getVisitReferenceDateLabel(entry.visit)
+      };
+    });
+
+    undatedPlates.forEach(plate => {
+      const cityVisits = state.visits.filter(v => Number(v.plate) === plate);
+      byPlate[plate] = {
+        status: 'undated',
+        ts: null,
+        visit: cityVisits[0] || null,
+        totalVisits: cityVisits.length,
+        ratio: null,
+        color: state.theme === 'dark' ? '#475569' : '#94a3b8',
+        dateLabel: 'Undated'
+      };
+    });
+
+    const data = {
+      byPlate,
+      datedCount,
+      undatedCount: undatedPlates.size,
+      minTs: isFinite(minTs) ? minTs : null,
+      maxTs: isFinite(maxTs) ? maxTs : null,
+      minLabel: minVisit ? getVisitReferenceDateLabel(minVisit) : null,
+      maxLabel: maxVisit ? getVisitReferenceDateLabel(maxVisit) : null
+    };
+    latestGradientData = data;
+    return data;
+  }
+
+  function syncColorModeUI() {
+    const isDate = state.colorMode === 'date';
+    const control = document.getElementById('color-mode-control');
+    const catBtn = document.getElementById('color-category-btn');
+    const gradBtn = document.getElementById('color-gradient-btn');
+    if (control) control.setAttribute('data-active-index', isDate ? '1' : '0');
+    catBtn?.classList.toggle('active', !isDate);
+    gradBtn?.classList.toggle('active', isDate);
+  }
+
+  function updateLegendCard(gradientData) {
+    const card = document.getElementById('map-legend-card');
+    const titleEl = document.getElementById('legend-title-text');
+    const minEl = document.getElementById('legend-gradient-min');
+    const maxEl = document.getElementById('legend-gradient-max');
+    const metaEl = document.getElementById('legend-gradient-meta');
+    if (!card) return;
+
+    const isDate = state.colorMode === 'date';
+    card.classList.toggle('date-gradient-mode', isDate);
+    if (titleEl) {
+      titleEl.textContent = isDate ? 'Date Gradient Legend' : 'Category Legend';
+    }
+
+    if (!isDate) return;
+
+    const data = gradientData || computeDateGradientMap();
+    if (data.datedCount === 0) {
+      if (minEl) minEl.textContent = '🟢 Earliest';
+      if (maxEl) maxEl.textContent = '🔴 Latest';
+      if (metaEl) metaEl.textContent = 'No dated visits logged yet. Add a date to a visit to color by timeline.';
+    } else if (data.minTs === data.maxTs) {
+      if (minEl) minEl.textContent = `🟢 ${data.minLabel}`;
+      if (maxEl) maxEl.textContent = `🔴 ${data.maxLabel}`;
+      if (metaEl) metaEl.textContent = `${data.datedCount} dated ${data.datedCount === 1 ? 'city' : 'cities'} (single date) • Multi-visit cities use first visit`;
+    } else {
+      if (minEl) minEl.textContent = `🟢 ${data.minLabel}`;
+      if (maxEl) maxEl.textContent = `🔴 ${data.maxLabel}`;
+      const undatedNote = data.undatedCount > 0 ? ` • ${data.undatedCount} undated` : '';
+      if (metaEl) metaEl.textContent = `${data.datedCount} dated cities${undatedNote} • Multi-visit cities use first visit`;
+    }
+  }
+
+  function setColorMode(mode) {
+    state.colorMode = mode === 'date' ? 'date' : 'category';
+    syncColorModeUI();
+    saveState();
+    refreshMapFills();
+    showToast(state.colorMode === 'date'
+      ? 'Date Gradient enabled: Earliest (Green) → Latest (Red) 📅'
+      : 'Category colors enabled 🎨');
+  }
+
   // --- SVG Pattern Defs Generation ---
   function updateSvgPatterns() {
     const defs = document.getElementById('map-svg-defs');
@@ -348,6 +556,10 @@
     const isDark = state.theme === 'dark';
 
     let defsContent = `
+      <pattern id="pattern-undated-gradient" width="12" height="12" patternTransform="rotate(-45 0 0)" patternUnits="userSpaceOnUse">
+        <rect width="12" height="12" fill="${isDark ? '#334155' : '#cbd5e1'}" />
+        <line x1="0" y1="0" x2="0" y2="12" stroke="${isDark ? '#64748b' : '#94a3b8'}" stroke-width="4" />
+      </pattern>
       <pattern id="pattern-work-default" width="16" height="16" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
         <rect width="16" height="16" fill="${isDark ? '#0f172a' : '#1e293b'}" />
         <line x1="0" y1="0" x2="0" y2="16" stroke="#38bdf8" stroke-width="5" />
@@ -486,6 +698,8 @@
   // FIX: Directly apply inline style.fill to override stylesheet .province-path default!
   function refreshMapFills() {
     updateSvgPatterns();
+    const isDateGradient = state.colorMode === 'date';
+    const gradientData = computeDateGradientMap();
 
     for (let plate = 1; plate <= TOTAL_CITIES; plate++) {
       const path = document.getElementById(`prov-path-${plate}`);
@@ -494,13 +708,29 @@
       const category = getCityCategory(plate);
       const settings = getCityColor(plate);
       const fillVisit = getCityFillVisit(plate);
-      const isPhotoFill = state.showPhotos && !!fillVisit;
+      const isPhotoFill = state.showPhotos && !isDateGradient && !!fillVisit;
 
       if (isPhotoFill) {
         path.style.fill = `url(#pattern-photo-fill-${plate})`;
         path.setAttribute('fill', `url(#pattern-photo-fill-${plate})`);
         path.style.opacity = '1';
         path.classList.add('prov-photo-filled');
+      } else if (isDateGradient) {
+        path.classList.remove('prov-photo-filled');
+        const gInfo = gradientData.byPlate[plate];
+        if (gInfo && gInfo.status === 'dated') {
+          path.style.fill = gInfo.color;
+          path.setAttribute('fill', gInfo.color);
+          path.style.opacity = '1';
+        } else if (gInfo && gInfo.status === 'undated') {
+          path.style.fill = 'url(#pattern-undated-gradient)';
+          path.setAttribute('fill', 'url(#pattern-undated-gradient)');
+          path.style.opacity = '1';
+        } else {
+          path.style.fill = '';
+          path.setAttribute('fill', 'var(--province-empty-fill)');
+          path.style.opacity = '';
+        }
       } else {
         path.classList.remove('prov-photo-filled');
         if (category === 'lived') {
@@ -539,9 +769,10 @@
       labelsGroup.style.display = state.showLabels ? 'block' : 'none';
     }
 
+    updateLegendCard(gradientData);
     renderMapPhotos();
 
-    if (state.activeView === 'leaflet' && window.leafletLayerGroup) {
+    if (leafletGeoJsonLayer) {
       refreshLeafletLayers();
     }
   }
@@ -1022,8 +1253,22 @@
       catBadgeHtml = '<span class="map-tooltip-badge" style="background:#f59e0b;color:#fff;">⚬ Passed</span>';
     }
 
+    const gradData = latestGradientData || computeDateGradientMap();
+    const gInfo = gradData.byPlate[prov.plate];
+
     let visitSummary = `${visits.length} record${visits.length === 1 ? '' : 's'} logged`;
-    if (visits.length === 0) visitSummary = 'Click to record a visit';
+    if (visits.length === 0) {
+      visitSummary = 'Click to record a visit';
+    } else if (state.colorMode === 'date' && gInfo) {
+      if (gInfo.status === 'dated') {
+        const multiTag = gInfo.totalVisits > 1 ? ` • First of ${gInfo.totalVisits} visits` : '';
+        visitSummary = `<span style="display:inline-flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:50%;background:${gInfo.color};display:inline-block;border:1px solid rgba(255,255,255,0.6);"></span>First visit: ${escapeHtml(gInfo.dateLabel)}${multiTag}</span>`;
+      } else {
+        visitSummary = `${visits.length} undated record${visits.length === 1 ? '' : 's'}`;
+      }
+    } else if (gInfo && gInfo.status === 'dated') {
+      visitSummary += ` • First: ${escapeHtml(gInfo.dateLabel)}`;
+    }
 
     const countryTag = prov.country ? ` • ${prov.country}` : '';
 
@@ -2637,15 +2882,47 @@
     }).join('');
   }
 
-  // --- Leaflet Mode Integration ---
+  // --- Leaflet Mode Integration (Terrain / Satellite + Borders) ---
   let leafletMap = null;
   let leafletGeoJsonLayer = null;
   let leafletPhotoLayer = null;
-  let leafletBaseTileLayer = null;
+  let leafletSatelliteLayer = null;
+  let leafletReliefLayer = null;
+  let leafletStreetLayer = null;
+  let leafletLabelsOverlay = null;
+  let activeLeafletBase = 'satellite'; // 'satellite' | 'relief' | 'street'
 
   function getCartoTileUrl() {
     const tileStyle = state.theme === 'dark' ? 'dark_all' : 'voyager';
     return `https://{s}.basemaps.cartocdn.com/rastertiles/${tileStyle}/{z}/{x}/{y}{r}.png?key=${CARTO_API_KEY}`;
+  }
+
+  function buildLeafletTooltipContent(feature) {
+    const props = feature.properties || {};
+    const plate = props.number || props.plate;
+    const plateLabel = props.plate_str || String(plate).padStart(2, '0');
+    const name = props.name || `City ${plateLabel}`;
+    const cat = getCityCategory(plate);
+    const visits = state.visits.filter(v => Number(v.plate) === Number(plate));
+    const gradData = latestGradientData || computeDateGradientMap();
+    const gInfo = gradData.byPlate[plate];
+
+    let catLabel = 'Not Visited';
+    if (cat === 'lived') catLabel = '🏠 Lived in';
+    else if (cat === 'visited') catLabel = '🎨 Visited';
+    else if (cat === 'work') catLabel = '📐 Work';
+    else if (cat === 'passed') catLabel = '⚬ Passed';
+
+    let line2 = visits.length > 0 ? `${visits.length} record${visits.length === 1 ? '' : 's'} • ${catLabel}` : 'Click to record a visit';
+    if (gInfo && gInfo.status === 'dated') {
+      const dotHtml = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${gInfo.color};margin-right:4px;vertical-align:middle;"></span>`;
+      const multiNote = gInfo.totalVisits > 1 ? ` (1st of ${gInfo.totalVisits})` : '';
+      line2 = `${dotHtml}First visit: <strong>${escapeHtml(gInfo.dateLabel)}</strong>${multiNote} • ${catLabel}`;
+    } else if (gInfo && gInfo.status === 'undated') {
+      line2 = `${visits.length} undated record${visits.length === 1 ? '' : 's'} • ${catLabel}`;
+    }
+
+    return `<div style="font-weight:700;margin-bottom:2px;">${escapeHtml(name)} (${escapeHtml(String(plateLabel))})</div><div style="font-size:0.72rem;color:#cbd5e1;">${line2}</div>`;
   }
 
   function initLeafletMap() {
@@ -2659,14 +2936,71 @@
       center: [38.2, 35.2],
       zoom: 6,
       minZoom: 5,
-      maxZoom: 14
+      maxZoom: 18
     });
 
-    leafletBaseTileLayer = L.tileLayer(getCartoTileUrl(), {
+    // High-resolution satellite terrain imagery (default so cities show real topography)
+    leafletSatelliteLayer = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics',
+        maxZoom: 18
+      }
+    );
+
+    // Physical topographic & hillshaded relief terrain
+    leafletReliefLayer = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'Terrain &copy; Esri, Garmin, USGS, NASA',
+        maxZoom: 18
+      }
+    );
+
+    // Clean street basemap (Light/Dark theme aware)
+    leafletStreetLayer = L.tileLayer(getCartoTileUrl(), {
       attribution: '&copy; <a href="https://openstreetmap.org" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/" target="_blank" rel="noopener">CARTO</a>',
       subdomains: 'abcd',
       maxZoom: 19
-    }).addTo(leafletMap);
+    });
+
+    // Crisp reference boundary & place names overlay for satellite/terrain clarity
+    leafletLabelsOverlay = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: 'Labels &copy; Esri',
+        maxZoom: 18,
+        opacity: 0.92
+      }
+    );
+
+    leafletSatelliteLayer.addTo(leafletMap);
+    activeLeafletBase = 'satellite';
+    if (state.showLabels) {
+      leafletLabelsOverlay.addTo(leafletMap);
+    }
+
+    L.control.layers(
+      {
+        '🛰️ Satellite Terrain': leafletSatelliteLayer,
+        '🏔️ Physical Relief': leafletReliefLayer,
+        '🗺️ Street Map': leafletStreetLayer
+      },
+      {
+        '🏷️ City & Place Labels': leafletLabelsOverlay
+      },
+      {
+        position: 'topright',
+        collapsed: true
+      }
+    ).addTo(leafletMap);
+
+    leafletMap.on('baselayerchange', (e) => {
+      if (e.layer === leafletSatelliteLayer) activeLeafletBase = 'satellite';
+      else if (e.layer === leafletReliefLayer) activeLeafletBase = 'relief';
+      else activeLeafletBase = 'street';
+      refreshLeafletLayers();
+    });
 
     leafletPhotoLayer = L.layerGroup().addTo(leafletMap);
 
@@ -2676,7 +3010,17 @@
         onEachFeature: (feature, layer) => {
           const plate = feature.properties.number || feature.properties.plate;
           layer.on('click', () => onProvinceClick(plate));
-          layer.bindTooltip(`${feature.properties.name} (${feature.properties.plate_str || plate})`, {
+          layer.on('mouseover', () => {
+            const baseStyle = getLeafletFeatureStyle(feature);
+            layer.setStyle({
+              weight: Math.max((baseStyle.weight || 1.5) + 1.4, 2.8),
+              fillOpacity: baseStyle.fillOpacity > 0 ? Math.min(baseStyle.fillOpacity + 0.16, 0.7) : 0.14
+            });
+          });
+          layer.on('mouseout', () => {
+            if (leafletGeoJsonLayer) leafletGeoJsonLayer.resetStyle(layer);
+          });
+          layer.bindTooltip(() => buildLeafletTooltipContent(feature), {
             sticky: true,
             className: 'leaflet-custom-tooltip'
           });
@@ -2685,6 +3029,18 @@
     }
 
     updateLeafletPhotoMarkers();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        if (leafletMap && state.activeView === 'leaflet') {
+          leafletMap.invalidateSize({ animate: false });
+        }
+      });
+      ro.observe(container);
+    }
+    requestAnimationFrame(() => {
+      if (leafletMap) leafletMap.invalidateSize({ animate: false });
+    });
   }
 
   function updateLeafletPhotoMarkers() {
@@ -2722,22 +3078,55 @@
     const plate = feature.properties.number || feature.properties.plate;
     const cat = getCityCategory(plate);
     const settings = getCityColor(plate);
-    const isDark = state.theme === 'dark';
+    const isDarkTheme = state.theme === 'dark';
+    const isDarkBackdrop = activeLeafletBase === 'satellite' || (activeLeafletBase === 'street' && isDarkTheme);
+    const strokeBorder = isDarkBackdrop ? 'rgba(248, 250, 252, 0.72)' : 'rgba(30, 41, 59, 0.58)';
 
-    const meshBg = isDark ? (settings.meshBgDark || settings.meshBg) : (settings.meshBgLight || settings.meshBg);
-    const stripeBg = isDark ? (settings.stripeBgDark || settings.stripeBg) : (settings.stripeBgLight || settings.stripeBg);
-    const dotBg = isDark ? (settings.dotBgDark || settings.dotBg) : (settings.dotBgLight || settings.dotBg);
+    // Date Gradient Mode (Earliest Green -> Most Recent Red, letting terrain show underneath)
+    if (state.colorMode === 'date') {
+      const gradData = latestGradientData || computeDateGradientMap();
+      const gInfo = gradData.byPlate[plate];
+      if (gInfo && gInfo.status === 'dated') {
+        return {
+          fillColor: gInfo.color,
+          fillOpacity: 0.44,
+          color: isDarkBackdrop ? '#ffffff' : '#1e293b',
+          weight: 1.8,
+          opacity: 0.9
+        };
+      }
+      if (gInfo && gInfo.status === 'undated') {
+        return {
+          fillColor: '#64748b',
+          fillOpacity: 0.28,
+          color: strokeBorder,
+          weight: 1.5,
+          dashArray: '4, 4'
+        };
+      }
+      return {
+        fillColor: 'transparent',
+        fillOpacity: 0,
+        color: strokeBorder,
+        weight: 1.0,
+        opacity: 0.6
+      };
+    }
+
+    const meshBg = isDarkTheme ? (settings.meshBgDark || settings.meshBg) : (settings.meshBgLight || settings.meshBg);
+    const stripeBg = isDarkTheme ? (settings.stripeBgDark || settings.stripeBg) : (settings.stripeBgLight || settings.stripeBg);
+    const dotBg = isDarkTheme ? (settings.dotBgDark || settings.dotBg) : (settings.dotBgLight || settings.dotBg);
 
     if (cat === 'lived') {
-      return { fillColor: meshBg || '#4338ca', fillOpacity: 0.85, color: settings.meshColor || '#fbbf24', weight: 2.2, dashArray: '4, 4' };
+      return { fillColor: meshBg || '#4338ca', fillOpacity: 0.42, color: settings.meshColor || '#fbbf24', weight: 2.2, dashArray: '4, 4' };
     } else if (cat === 'visited') {
-      return { fillColor: settings.color, fillOpacity: 0.75, color: '#334155', weight: 1.5 };
+      return { fillColor: settings.color, fillOpacity: 0.36, color: isDarkBackdrop ? '#f8fafc' : '#334155', weight: 1.5, opacity: 0.88 };
     } else if (cat === 'work') {
-      return { fillColor: stripeBg || '#1e293b', fillOpacity: 0.85, color: settings.stripeColor || '#38bdf8', weight: 2.0, dashArray: '5, 5' };
+      return { fillColor: stripeBg || '#1e293b', fillOpacity: 0.42, color: settings.stripeColor || '#38bdf8', weight: 2.0, dashArray: '5, 5' };
     } else if (cat === 'passed') {
-      return { fillColor: dotBg || '#fffbeb', fillOpacity: 0.85, color: settings.dotColor || '#d97706', weight: 2.0, dashArray: '2, 4' };
+      return { fillColor: dotBg || '#fffbeb', fillOpacity: 0.42, color: settings.dotColor || '#d97706', weight: 2.0, dashArray: '2, 4' };
     }
-    return { fillColor: '#ffffff', fillOpacity: 0.15, color: '#64748b', weight: 1 };
+    return { fillColor: 'transparent', fillOpacity: 0, color: strokeBorder, weight: 1.0, opacity: 0.6 };
   }
 
   function refreshLeafletLayers() {
@@ -2745,34 +3134,52 @@
       leafletGeoJsonLayer.setStyle(getLeafletFeatureStyle);
     }
     updateLeafletPhotoMarkers();
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        if (leafletMap && state.activeView === 'leaflet') {
+          leafletMap.invalidateSize({ animate: false });
+        }
+      });
+      ro.observe(container);
+    }
+    requestAnimationFrame(() => {
+      if (leafletMap) leafletMap.invalidateSize({ animate: false });
+    });
   }
 
   function switchViewMode(mode) {
     state.activeView = mode;
     const vectorWrapper = document.getElementById('vector-map-wrapper');
     const leafletWrapper = document.getElementById('leaflet-map-wrapper');
+    const viewControl = document.getElementById('view-mode-control');
     const btnVector = document.getElementById('view-vector-btn');
     const btnLeaflet = document.getElementById('view-leaflet-btn');
 
     if (mode === 'vector') {
       if (vectorWrapper) vectorWrapper.style.display = 'flex';
       if (leafletWrapper) leafletWrapper.style.display = 'none';
+      if (viewControl) viewControl.setAttribute('data-active-index', '0');
       btnVector?.classList.add('active');
       btnLeaflet?.classList.remove('active');
       refreshMapFills();
     } else {
       if (vectorWrapper) vectorWrapper.style.display = 'none';
       if (leafletWrapper) leafletWrapper.style.display = 'block';
+      if (viewControl) viewControl.setAttribute('data-active-index', '1');
       btnVector?.classList.remove('active');
       btnLeaflet?.classList.add('active');
 
       if (!leafletMap) {
         initLeafletMap();
       } else {
-        if (leafletBaseTileLayer) {
-          leafletBaseTileLayer.setUrl(getCartoTileUrl());
+        if (leafletStreetLayer) {
+          leafletStreetLayer.setUrl(getCartoTileUrl());
         }
-        leafletMap.invalidateSize();
+        leafletMap.invalidateSize({ animate: false });
+        requestAnimationFrame(() => {
+          if (leafletMap) leafletMap.invalidateSize({ animate: false });
+        });
         refreshLeafletLayers();
       }
     }
@@ -3350,8 +3757,8 @@
       document.getElementById('theme-toggle-btn').innerHTML = state.theme === 'dark' ? '☀️' : '🌙';
       saveState();
       refreshMapFills();
-      if (leafletBaseTileLayer && leafletMap) {
-        leafletBaseTileLayer.setUrl(getCartoTileUrl());
+      if (leafletStreetLayer) {
+        leafletStreetLayer.setUrl(getCartoTileUrl());
       }
       if (state.selectedPlate) {
         updateDrawerColorPickers(state.selectedPlate, getCityColor(state.selectedPlate));
@@ -3362,10 +3769,21 @@
     document.getElementById('view-vector-btn')?.addEventListener('click', () => switchViewMode('vector'));
     document.getElementById('view-leaflet-btn')?.addEventListener('click', () => switchViewMode('leaflet'));
 
+    // Color mode switcher (Categories vs Chronological Date Gradient)
+    document.getElementById('color-category-btn')?.addEventListener('click', () => setColorMode('category'));
+    document.getElementById('color-gradient-btn')?.addEventListener('click', () => setColorMode('date'));
+
     // Label toggle
     document.getElementById('toggle-labels-btn')?.addEventListener('click', () => {
       state.showLabels = !state.showLabels;
       document.getElementById('toggle-labels-btn').classList.toggle('active', state.showLabels);
+      if (leafletMap && leafletLabelsOverlay) {
+        if (state.showLabels && !leafletMap.hasLayer(leafletLabelsOverlay)) {
+          leafletLabelsOverlay.addTo(leafletMap);
+        } else if (!state.showLabels && leafletMap.hasLayer(leafletLabelsOverlay)) {
+          leafletMap.removeLayer(leafletLabelsOverlay);
+        }
+      }
       saveState();
       refreshMapFills();
     });
@@ -3717,7 +4135,7 @@
   }
 
   // --- In-App OTA Auto-Updater (Android APK + Windows EXE + Web) ---
-  const APP_FALLBACK_VERSION = '1.9.5';
+  const APP_FALLBACK_VERSION = '1.9.6';
   const REMOTE_VERSION_MANIFEST_URL = 'https://raw.githubusercontent.com/korgangames/Did-You-Went-To-/main/version.json';
   let currentRuntimeInfo = {
     platform: 'web',

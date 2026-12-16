@@ -16,6 +16,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [v1.9.6] - 2026-12-16
+
+### Added (Chronological Date Gradient Coloring Mode)
+- **Date Gradient Map Coloring (`#color-mode-control`)**:
+  - Added a smooth **sliding-pill toggle** (`🎨 Categories` ↔ `📅 Date Gradient`) in the map toolbar directly alongside the `[🗺️ Atlas Map | 🌍 Geographic Map]` view switcher (both styled with sliding pill animations).
+  - Colors every dated city continuously from **Green** (earliest visit) through **Yellow/Orange** to **Red** (most recent/closest visit) interpolated by relative timestamp across both **Atlas Map** and **Geographic Map**.
+  - **Multi-Visit First-Visit Rule**: When a city has multiple recorded visits/stays, automatically picks its **earliest (first) visit date** as its gradient reference.
+  - **Dynamic Legend & Tooltip Integration**: `#map-legend-card` dynamically switches to **Date Gradient Legend** showing exact earliest/latest date anchors, gradient bar, undated-visit hatch swatch, and city tooltips highlight each city's first visit date and multi-visit count.
+  - Persists selected color mode cleanly in `localStorage` and supports PNG image export.
+
+### Fixed & Upgraded (Geographic Map Terrain Imagery)
+- **Real Satellite & Physical Relief Terrain Layers**:
+  - Replaced flat CARTO default street tiles in **Geographic Map** with real **🛰️ Satellite Terrain** (`Esri World_Imagery`) + crisp **🏷️ City & Place Labels** (`World_Boundaries_and_Places`), **🏔️ Physical Relief** (`Esri World_Topo_Map`), and Light/Dark **🗺️ Street Map** (`CARTO`) via Leaflet's `L.control.layers` control (plus increased `maxZoom` from `14` to `18`).
+  - Added offline tile caching for `arcgisonline.com` terrain tiles in `sw.js`.
+- **Translucent Province Overlays & Leaflet Sync Bugfix**:
+  - Fixed a bug in `refreshMapFills()` where `window.leafletLayerGroup` (undefined) prevented Leaflet polygon styles from updating on visit edits, theme toggles, or Date Gradient changes; now syncs `leafletGeoJsonLayer` reliably.
+  - Tuned Leaflet province fill opacity (`0` on unvisited provinces, `0.36–0.44` on visited/gradient provinces) with hover emphasis and dynamic sticky tooltips so real terrain imagery remains clearly visible beneath every city.
+
+---
+
 ## [v1.9.5] - 2026-12-09
 
 ### Fixed (Android APK Compatibility & Security)

@@ -1,22 +1,22 @@
 {
-  "version": "1.9.5",
-  "apkVersionCode": 195,
-  "exeVersion": "1.9.5.0",
-  "releasedAt": "2026-12-09",
-  "notes": "Fixed Android 14+ APK installation (Target SDK 34, removed legacy permissions & file:// flags) and added automatic OTA in-app updates without reinstalling.",
+  "version": "1.9.6",
+  "apkVersionCode": 196,
+  "exeVersion": "1.9.6.0",
+  "releasedAt": "2026-12-16",
+  "notes": "Added Chronological Date Gradient map coloring mode (earliest visits in green to most recent in red using each city's first visit) with a sliding-pill toolbar switch, and upgraded Geographic Map with real Satellite Terrain & Physical Relief imagery.",
   "baseUrl": "https://raw.githubusercontent.com/korgangames/Did-You-Went-To-/main/",
   "files": {
     "index.html": {
-      "sha256": "64d940222920b29ed86a8a7ce7a6b62a01516059b0c1a22b09111cd2b9ca1503",
-      "size": 51946
+      "sha256": "1fc0b1227e49eb17679dbc5f50b707a1ff65830b830cce0ddc292e0d0f3b3d4b",
+      "size": 53989
     },
     "style.css": {
-      "sha256": "a2571347380a355a4861e538cbcdb28896f026624895ba008069c1eab2fc528a",
-      "size": 50890
+      "sha256": "6a9718d949596fb68fc2c0c9320dc3744082f8d1fd31607dd8cfbd67bf119f26",
+      "size": 54478
     },
     "app.js": {
-      "sha256": "b83c8a2b08190055bcfc31d4c13c79c7cd08ffcbc170d9323607fb40e70b9693",
-      "size": 161013
+      "sha256": "2d5da90ea58ffe9f24363be0afbb9935a3623cb9424c312b249a8c63f4616b20",
+      "size": 177413
     },
     "turkey-data.js": {
       "sha256": "e3bcdf9cd622cfe6bbbb34e82464fd899812b351ac840b4b5a1ae8417f6851a0",

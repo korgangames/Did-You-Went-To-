@@ -647,7 +647,7 @@ def build_executable():
     cmd.append(cs_path)
 
     print("\nCompiling single executable...")
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
 
     # Clean up temporary .cs source
     if os.path.exists(cs_path):

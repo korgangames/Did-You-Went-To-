@@ -1,4 +1,4 @@
-const CACHE_NAME = 'turkey-travel-map-v1.9.5';
+const CACHE_NAME = 'turkey-travel-map-v1.9.6';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -50,8 +50,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Map tile requests (Carto / OSM) - network with cache fallback
-  if (url.hostname.includes('cartocdn.com') || url.hostname.includes('openstreetmap.org')) {
+  // Map tile requests (Carto / Esri ArcGIS / OSM) - network with cache fallback
+  if (
+    url.hostname.includes('cartocdn.com') ||
+    url.hostname.includes('arcgisonline.com') ||
+    url.hostname.includes('openstreetmap.org')
+  ) {
     event.respondWith(
       caches.open('turkey-map-tiles').then((cache) => {
         return fetch(event.request).then((response) => {

@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe">
-    <img src="https://img.shields.io/badge/Download%20for%20Windows-TurkeyTravelMap.exe_(1.91MB)-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Executable" />
+    <img src="https://img.shields.io/badge/Download%20for%20Windows-TurkeyTravelMap.exe_(1.93MB)-2563eb?style=for-the-badge&logo=windows&logoColor=white" alt="Download Windows Executable" />
   </a>
   <a href="https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk">
     <img src="https://img.shields.io/badge/Download%20for%20Android-TurkeyTravelMap.apk_(0.81MB)-3ddc84?style=for-the-badge&logo=android&logoColor=black" alt="Download Android APK" />
@@ -21,7 +21,7 @@
   <a href="https://github.com/korgangames/Did-You-Went-To-/releases/latest">
     <img src="https://img.shields.io/badge/GitHub-Releases-10b981?style=for-the-badge&logo=github&logoColor=white" alt="GitHub Releases" />
   </a>
-  <img src="https://img.shields.io/badge/Version-v1.9.5-f59e0b?style=for-the-badge" alt="Version 1.9.5" />
+  <img src="https://img.shields.io/badge/Version-v1.9.6-f59e0b?style=for-the-badge" alt="Version 1.9.6" />
   <img src="https://img.shields.io/badge/License-MIT-64748b?style=for-the-badge" alt="MIT License" />
 </p>
 
@@ -35,7 +35,7 @@ Turkey Travel Map is designed to be **completely accessible, private, and effort
 | :--- | :--- | :--- |
 | **🤖 Android (APK)** | [**⬇️ Download TurkeyTravelMap.apk**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.apk) | **0.81 MB** · Target SDK 34 (Android 7–15) · Built-in OTA auto-update, photo picker, Downloads JSON Backup/Restore |
 | **🍏 iOS (iPhone & iPad)** | [**📥 Profile (.mobileconfig)**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.mobileconfig) or Safari **"Add to Home Screen"** | Full-screen Apple Web Clip / PWA · Custom high-res home screen icon |
-| **🪟 Windows (Standalone)** | [**⬇️ Download TurkeyTravelMap.exe**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe) | **1.91 MB** · Single-file standalone executable · Built-in OTA auto-update & persistent local storage (`port 47832`) |
+| **🪟 Windows (Standalone)** | [**⬇️ Download TurkeyTravelMap.exe**](https://github.com/korgangames/Did-You-Went-To-/raw/main/TurkeyTravelMap.exe) | **1.93 MB** · Single-file standalone executable · Built-in OTA auto-update & persistent local storage (`port 47832`) |
 | **🌐 Web Browser (Any OS)** | Clone / Download repo & double-click [`index.html`](./index.html) | Runs **100% offline** in Chrome, Edge, Firefox, Safari (macOS / Linux / Windows) |
 | **📱 Progressive Web App (PWA)** | Open via HTTPS (GitHub Pages) & tap **"Add to Home Screen"** | **Zero APK security warnings** · Network-first offline caching (`sw.js`) & touch gestures |
 | **💻 Local Server (Dev)** | `python -m http.server 8080` or `npx serve .` | Navigate to `http://localhost:8080/index.html` |
@@ -70,7 +70,20 @@ Turkey Travel Map is designed to be **completely accessible, private, and effort
 
 ---
 
-## 🎉 What's New in v1.9.5 (Latest Release)
+## 🎉 What's New in v1.9.6 (Latest Release)
+
+### 📅 1. Chronological Date Gradient Coloring Mode (`🎨 Categories` ↔ `📅 Date Gradient`)
+- **Earliest-to-Latest Gradient**: Visualize your travel history over time! Switch the new sliding-pill toggle alongside `[🗺️ Atlas Map | 🌍 Geographic Map]` to color cities smoothly from **Green** (earliest visit date) through **Amber/Yellow** (mid-timeline) to **Red** (most recent visit date), scaled relative to your timeline span.
+- **First-Visit Rule for Multi-Visit Cities**: Cities you visited multiple times automatically use their **earliest (first) recorded visit date** as their chronological color anchor.
+- **Live Date Gradient Legend & Tooltips**: The floating map legend swaps cleanly to show your earliest & latest visit dates and color bar, while province hover tooltips highlight each city's first visit date and visit count. Undated visited cities display a clean neutral hatch pattern.
+
+### 🛰️ 2. Real Satellite & Relief Terrain in Geographic Map
+- **Real Terrain Imagery**: Upgraded Leaflet **Geographic Map** from flat vector tiles to high-resolution **🛰️ Satellite Terrain** (Esri World Imagery + Crisp Place Labels) and **🏔️ Physical Relief** (Esri Topographic Terrain), alongside light/dark **🗺️ Street Map**, selectable via the top-right layer control (`L.control.layers`).
+- **Translucent Province Overlays & Sync Fix**: Lowered polygon opacity (`0.36–0.44` visited, `0%` unvisited) so mountain ranges, coastlines, and lakes shine directly underneath city borders, and fixed map layer synchronization across theme, timeline edit, and Date Gradient updates (`maxZoom: 18`).
+
+---
+
+## 🎉 Earlier Highlights (v1.9.5)
 
 ### 🛡️ 1. Android 14+ Installation Fixes & Security Hardening
 - **Explicit SDK Targeting (`minSdkVersion="24"`, `targetSdkVersion="34"`)**: Fixed missing `<uses-sdk>` in `AndroidManifest.xml` (which previously caused Android 14/15 PackageInstaller to reject installation even after user approval and injected unwanted `READ_PHONE_STATE` / legacy storage permissions).
@@ -161,7 +174,8 @@ Turkey Travel Map is designed to be **completely accessible, private, and effort
 
 ### 🗺️ Dual Map Engine (Offline Vector Atlas & Geographic Satellite)
 - **High-Performance SVG Vector Map**: Pre-projected from official GeoJSON boundaries covering Turkey's 81 provinces and Northern Cyprus (KKTC) 6 administrative districts (87 total entities).
-- **Satellite & Street Mode**: Toggleable Leaflet basemap layer with official **CARTO Basemaps** integration (`voyager` in Light mode, `dark_all` in Dark mode).
+- **Satellite Terrain, Physical Relief & Street Mode**: Toggleable Leaflet basemap layers with **Satellite Imagery**, **Physical Relief**, **Place Labels overlay**, and **CARTO Basemaps** (`voyager` in Light mode, `dark_all` in Dark mode) with translucent province overlays.
+- **Chronological Date Gradient View**: Smoothly color visited provinces from green (first trip) to red (latest trip) across both Atlas Map and Geographic Map via the toolbar sliding-pill toggle.
 - **Labels Toggle**: Show or hide province license plate numbers (01–81) and KKTC district codes.
 
 ### 🎨 Distinct Pattern & Harmonized Color Categories
@@ -214,7 +228,8 @@ Turkey Travel Map is designed to be **completely accessible, private, and effort
 ## 📁 Repository Structure
 
 ```
-├── TurkeyTravelMap.exe      # Standalone single-file Windows executable (1.85MB, zero install)
+├── TurkeyTravelMap.exe      # Standalone single-file Windows executable (1.93MB, zero install)
+├── TurkeyTravelMap.apk      # Standalone signed Android APK (0.81MB, Target SDK 34 + OTA auto-update)
 ├── build_exe.py            # Automated Windows native compiler script (uses csc.exe)
 ├── index.html              # Main HTML markup, modals, drawer, and layout
 ├── style.css               # Complete styling, CSS variables, dark/light themes, animations

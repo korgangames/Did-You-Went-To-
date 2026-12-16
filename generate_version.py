@@ -12,13 +12,14 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent
 VERSION_FILE = ROOT_DIR / "version.json"
 
-DEFAULT_VERSION = "1.9.5"
-DEFAULT_APK_CODE = 195
-DEFAULT_EXE_VERSION = "1.9.5.0"
+DEFAULT_VERSION = "1.9.6"
+DEFAULT_APK_CODE = 196
+DEFAULT_EXE_VERSION = "1.9.6.0"
 DEFAULT_BASE_URL = "https://raw.githubusercontent.com/korgangames/Did-You-Went-To-/main/"
 DEFAULT_NOTES = (
-    "Fixed Android 14+ APK installation (Target SDK 34, removed legacy permissions & "
-    "file:// flags) and added automatic OTA in-app updates without reinstalling."
+    "Added Chronological Date Gradient map coloring mode (earliest visits in green to "
+    "most recent in red using each city's first visit) with a sliding-pill toolbar switch, "
+    "and upgraded Geographic Map with real Satellite Terrain & Physical Relief imagery."
 )
 
 OTA_FILES = [
